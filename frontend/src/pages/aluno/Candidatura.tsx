@@ -521,7 +521,7 @@ export default function Candidatura() {
     api
       .listarDocumentosSubmissao(submissaoId)
       .then((d) => vivo && setDocs(d))
-      .catch(() => {});
+      .catch((e) => console.warn("Falha ao listar documentos da submissão", e));
     return () => {
       vivo = false;
     };
@@ -724,9 +724,10 @@ export default function Candidatura() {
   }
 
   function baixarFormularioPdf() {
+    if (submissaoId == null) return; // sem submissão ainda não há formulário
     void (async () => {
       try {
-        const blob = await api.formularioPdf(submissaoId ?? 0);
+        const blob = await api.formularioPdf(submissaoId);
         baixarBlob(blob, `formulario-${protocoloEnviado ?? "rascunho"}.pdf`);
       } catch (e) {
         setErro(e instanceof ApiError ? e.mensagem : "Falha ao gerar o PDF");
