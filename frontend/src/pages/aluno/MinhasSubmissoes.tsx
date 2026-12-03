@@ -6,14 +6,14 @@ import { T } from "../../components/ui";
 
 const FILTERS = [
   { key: "todas", label: "Todas", bg: "#EBEDF5", fg: "#333333" },
-  { key: "EM_ANALISE", label: "Em análise", bg: "#2158BE26", fg: "#2158BE" },
+  { key: "EM_ANALISE", label: "Em análise", bg: "#31497526", fg: "#314975" },
   { key: "PENDENTE_DOCUMENTOS", label: "Pendentes", bg: "#EE992126", fg: "#B9700C" },
   { key: "APROVADA", label: "Aprovadas", bg: "#17C96426", fg: "#17C964" },
   { key: "INDEFERIDA", label: "Indeferidas", bg: "#EE212E26", fg: "#D31822" },
 ];
 
 const STATUS_PILL: Record<string, { bg: string; fg: string; label: string }> = {
-  EM_ANALISE: { bg: "#2158BE26", fg: "#2158BE", label: "Em análise" },
+  EM_ANALISE: { bg: "#31497526", fg: "#314975", label: "Em análise" },
   PENDENTE_DOCUMENTOS: { bg: "#EE992126", fg: "#B9700C", label: "Pendente de documentos" },
   APROVADA: { bg: "#17C96426", fg: "#17C964", label: "Aprovada" },
   INDEFERIDA: { bg: "#EE212E26", fg: "#D31822", label: "Indeferida" },

@@ -39,7 +39,7 @@ export default function Guias() {
 
       <div className="flex w-full flex-col gap-[16px] rounded-[24px] bg-white p-[24px] shadow-[0px_2px_4px_0px_#0000000A]">
         <div className="flex flex-row items-center gap-[10px]">
-          <BookOpen size={20} color="#2158BE" />
+          <BookOpen size={20} color="#314975" />
           <T s={18} w="semibold">
             Guia de Candidatura
           </T>
@@ -71,7 +71,7 @@ export default function Guias() {
             key={e.id}
             className="flex w-full flex-row items-center gap-[12px] rounded-[24px] bg-white px-[16px] py-[12px] shadow-[0px_2px_4px_0px_#0000000A]"
           >
-            <FileText size={20} color="#2158BE" />
+            <FileText size={20} color="#314975" />
             <div className="flex flex-1 flex-col gap-[2px]">
               <T s={14} w="medium">
                 {e.titulo}

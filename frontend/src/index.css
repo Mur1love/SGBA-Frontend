@@ -3,9 +3,12 @@
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-accent: #2158be;
-  --color-accent-hover: #1b4aa4;
-  --color-accent-soft: #2158be26;
+  /* Identidade visual UPE Campus Garanhuns (Issue #40) — extraída da logo oficial */
+  --color-accent: #ed3237;          /* vermelho UPE (marca U + GARANHUNS) */
+  --color-accent-hover: #c9262b;    /* vermelho escuro (hover) */
+  --color-accent-soft: #ed32371a;   /* tinta vermelha (chips suaves) */
+  --color-navy: #314975;            /* azul marinho UPE (CAMPUS / UNIVERSIDADE) */
+  --color-navy-soft: #31497514;     /* tinta azul (estados de informação) */
   --color-ink: #333333;
   --color-ink-secondary: #5f6c85;
   --color-ink-tertiary: #7e87a8;

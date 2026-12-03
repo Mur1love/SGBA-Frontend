@@ -15,14 +15,14 @@ import { GER_SUBMISSOES } from "../../data/mock";
 import { T } from "../../components/ui";
 
 const STATUS_PILL: Record<string, { bg: string; fg: string; label: string }> = {
-  EM_ANALISE: { bg: "#2158BE26", fg: "#2158BE", label: "Em análise" },
+  EM_ANALISE: { bg: "#31497526", fg: "#314975", label: "Em análise" },
   PENDENTE_DOCUMENTOS: { bg: "#EE992126", fg: "#B9700C", label: "Pendente de documentos" },
   APROVADA: { bg: "#17C96426", fg: "#17C964", label: "Aprovada" },
   INDEFERIDA: { bg: "#EE212E26", fg: "#D31822", label: "Indeferida" },
 };
 
 const KPIS = [
-  { label: "Recebidas", value: "24", chip: "+3 hoje", bg: "#2158BE26", fg: "#2158BE" },
+  { label: "Recebidas", value: "24", chip: "+3 hoje", bg: "#31497526", fg: "#314975" },
   { label: "Em análise", value: "9", chip: "prazo 22/03", bg: "#EE992126", fg: "#B9700C" },
   { label: "Aprovadas", value: "11", chip: "+2 esta semana", bg: "#17C96426", fg: "#17C964" },
   { label: "Indeferidas", value: "4", chip: "2 com recurso", bg: "#EE212E26", fg: "#D31822" },

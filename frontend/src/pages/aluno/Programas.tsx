@@ -61,13 +61,13 @@ export default function Programas() {
 
       {/* Guia banner */}
       <div className="flex w-full items-center gap-[12px] rounded-[24px] bg-accent-soft px-[16px] py-[14px]">
-        <BookOpen size={20} color="#2158BE" />
+        <BookOpen size={20} color="#314975" />
         <div className="flex-1 text-[14px] font-medium text-accent">
           Novo por aqui? Consulte o Guia de Candidatura passo a passo antes de se inscrever.
         </div>
         <button
           onClick={() => nav("/aluno/guias")}
-          className="flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] hover:bg-[#2158BE33]"
+          className="flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] hover:bg-[#ED323733]"
         >
           <T s={13} w="medium">
             Abrir guia
@@ -127,7 +127,7 @@ export default function Programas() {
             key={e.id}
             className="flex w-full flex-row items-center gap-[12px] rounded-[24px] bg-white px-[16px] py-[12px] shadow-[0px_2px_4px_0px_#0000000A]"
           >
-            <FileText size={20} color="#2158BE" />
+            <FileText size={20} color="#314975" />
             <div className="flex flex-1 flex-col gap-[2px]">
               <T s={14} w="medium">
                 {e.titulo}

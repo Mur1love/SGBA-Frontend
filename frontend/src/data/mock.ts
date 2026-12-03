@@ -137,7 +137,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "EM_ANALISE",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "12/03/2025 · 14:32", obs: "Formulário de inscrição gerado em PDF e assinado.", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "13/03/2025 · 09:15", obs: "Submissão encaminhada à comissão do programa.", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "13/03/2025 · 09:15", obs: "Submissão encaminhada à comissão do programa.", dot: "#314975" },
       { titulo: "Pendência documental", data: "18/03/2025 · 09:41", obs: "Comprovante de matrícula anexado está vencido (12/2024).", dot: "#EE9921" },
       { titulo: "Em análise final", data: "Aguardando correção", obs: "A análise retoma após o envio do documento atualizado.", dot: "#E7EBF5" },
     ],
@@ -160,7 +160,7 @@ export const SUBMISSOES: Submissao[] = [
     pendencia: "Comprovante de matrícula anexado está vencido (12/2024). Reenvie o documento atualizado.",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "10/03/2025 · 11:02", obs: "Formulário de inscrição gerado em PDF e assinado.", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "10/03/2025 · 16:20", obs: "Submissão encaminhada à comissão do programa.", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "10/03/2025 · 16:20", obs: "Submissão encaminhada à comissão do programa.", dot: "#314975" },
       {
         titulo: "Pendência documental",
         data: "14/03/2025 · 09:41",
@@ -185,7 +185,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "APROVADA",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "05/03/2025 · 09:15", obs: "Formulário de inscrição gerado em PDF e assinado.", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "05/03/2025 · 14:40", obs: "Submissão encaminhada à comissão do programa.", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "05/03/2025 · 14:40", obs: "Submissão encaminhada à comissão do programa.", dot: "#314975" },
       {
         titulo: "Aprovada",
         data: "12/03/2025 · 17:05",
@@ -211,7 +211,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "INDEFERIDA",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "28/02/2025 · 15:22", obs: "Formulário de inscrição gerado em PDF e assinado.", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "01/03/2025 · 08:31", obs: "Submissão encaminhada à comissão do programa.", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "01/03/2025 · 08:31", obs: "Submissão encaminhada à comissão do programa.", dot: "#314975" },
       {
         titulo: "Indeferida",
         data: "07/03/2025 · 11:12",
@@ -237,7 +237,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "EM_ANALISE",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "11/03/2025 · 11:05", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "11/03/2025 · 18:40", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "11/03/2025 · 18:40", dot: "#314975" },
     ],
   },
   {
@@ -257,7 +257,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "EM_ANALISE",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "10/03/2025 · 08:47", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "11/03/2025 · 09:02", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "11/03/2025 · 09:02", dot: "#314975" },
     ],
   },
   {
@@ -277,7 +277,7 @@ export const SUBMISSOES: Submissao[] = [
     pendencia: "Carta de intenção sem assinatura. Reenvie o documento assinado.",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "09/03/2025 · 19:30", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "10/03/2025 · 08:15", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "10/03/2025 · 08:15", dot: "#314975" },
       {
         titulo: "Pendência documental",
         data: "13/03/2025 · 14:20",
@@ -303,7 +303,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "APROVADA",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "06/03/2025 · 10:12", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "06/03/2025 · 16:44", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "06/03/2025 · 16:44", dot: "#314975" },
       {
         titulo: "Aprovada",
         data: "10/03/2025 · 15:30",
@@ -328,7 +328,7 @@ export const SUBMISSOES: Submissao[] = [
     status: "INDEFERIDA",
     timeline: [
       { titulo: "Enviada pelo aluno", data: "05/03/2025 · 13:58", dot: "#17C964" },
-      { titulo: "Recebida pela PROPG", data: "07/03/2025 · 09:21", dot: "#2158BE" },
+      { titulo: "Recebida pela PROPG", data: "07/03/2025 · 09:21", dot: "#314975" },
       {
         titulo: "Indeferida",
         data: "12/03/2025 · 10:05",
@@ -407,7 +407,7 @@ export const GER_SUBMISSOES: GerSubmissao[] = [
       ],
       historico: [
         { label: "Recebida", data: "15/03/2025 · 09:12", dot: "#17C964" },
-        { label: "Em análise pela comissão", data: "16/03/2025 · 10:40", dot: "#2158BE" },
+        { label: "Em análise pela comissão", data: "16/03/2025 · 10:40", dot: "#314975" },
         { label: "Pendência documental", data: "18/03/2025 · 09:41", dot: "#EE9921" },
       ],
     },

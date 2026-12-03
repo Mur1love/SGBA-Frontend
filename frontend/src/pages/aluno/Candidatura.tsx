@@ -148,7 +148,7 @@ function Alert({
   title: string;
   body: string;
 }) {
-  const color = tone === "accent" ? "#2158BE" : "#EE9921";
+  const color = tone === "accent" ? "#ED3237" : "#EE9921";
   return (
     <div className="flex w-full flex-row items-start gap-[16px] rounded-[24px] bg-white p-[12px_16px] shadow-[0px_2px_4px_0px_#0000000A]">
       <div className="flex w-fit shrink-0 items-center justify-center p-[4px]">{icon}</div>
@@ -165,7 +165,7 @@ function Alert({
 function CheckRow({ text, s = 14, w = "medium" }: { text: string; s?: number; w?: "medium" | "normal" }) {
   return (
     <label className="flex w-full cursor-pointer flex-row items-start gap-[8px]">
-      <input type="checkbox" defaultChecked className="mt-[2px] h-[16px] w-[16px] shrink-0 rounded-[6px] accent-[#2158BE]" />
+      <input type="checkbox" defaultChecked className="mt-[2px] h-[16px] w-[16px] shrink-0 rounded-[6px] accent-[#ED3237]" />
       <div className={`flex-1 text-[${s}px] text-left text-ink`} style={{ fontSize: s, fontWeight: w === "medium" ? 500 : 400 }}>
         {text}
       </div>
@@ -267,7 +267,7 @@ export default function Candidatura() {
     // 1 · Dados Pessoais
     <>
       <Alert
-        icon={<Info size={16} color="#2158BE" />}
+        icon={<Info size={16} color="#314975" />}
         tone="accent"
         title="Dados importados do SGBA"
         body="Sua matrícula e e-mail já foram preenchidos automaticamente. Verifique antes de continuar."
@@ -434,7 +434,7 @@ export default function Candidatura() {
     // 4 · Documentos
     <>
       <Alert
-        icon={<Info size={16} color="#2158BE" />}
+        icon={<Info size={16} color="#314975" />}
         tone="accent"
         title="4 de 5 documentos obrigatórios enviados"
         body="Falta o Plano de Trabalho assinado pelo orientador. Salve um rascunho e conclua o envio depois."
@@ -530,7 +530,7 @@ export default function Candidatura() {
         <CheckRow s={13} w="normal" text="Autorizo o tratamento dos meus dados pessoais para fins deste processo seletivo (LGPD · Lei 13.709/2018)." />
       </div>
       <Alert
-        icon={<Info size={16} color="#2158BE" />}
+        icon={<Info size={16} color="#314975" />}
         tone="accent"
         title="Pronto para envio"
         body="Ao enviar, o SGBA gera o Formulário de Inscrição em PDF e a candidatura recebe o status Recebida."

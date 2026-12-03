@@ -40,16 +40,26 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen w-full flex-row overflow-hidden bg-canvas">
-      <div className="flex h-full w-[240px] shrink-0 flex-col gap-[4px] border-r border-line bg-white p-[24px_16px]">
-        <div className="flex h-[36px] w-full shrink-0 flex-row items-center gap-[10px] px-[8px]">
-          <GraduationCap size={20} color="#2158BE" />
-          <T s={18} w="semibold">
-            SGBA
-          </T>
+      {/* Issue #40 — sidebar na cor azul marinho da UPE Garanhuns; logo em chip branco */}
+      <div className="flex h-full w-[240px] shrink-0 flex-col gap-[4px] bg-navy p-[24px_16px]">
+        <div className="flex h-[44px] w-full shrink-0 flex-row items-center gap-[10px] px-[4px]">
+          <img
+            src="/logo-upe-mark.png"
+            alt="UPE"
+            className="h-[36px] w-[36px] shrink-0 rounded-[10px] bg-white p-[5px]"
+          />
+          <div className="flex flex-col gap-[0px]">
+            <T s={17} w="semibold" tone="inverse">
+              SGBA
+            </T>
+            <T s={10} tone="inverse" className="opacity-60">
+              UPE Campus Garanhuns
+            </T>
+          </div>
         </div>
         <div className="h-[20px] w-full shrink-0" />
         <div className="flex w-full flex-row items-center px-[8px] py-[6px]">
-          <T s={12} w="medium" tone="secondary">
+          <T s={12} w="medium" tone="inverse" className="opacity-60">
             {user.role === "aluno" ? "PRINCIPAL" : "GERENCIAMENTO"}
           </T>
         </div>
@@ -61,39 +71,41 @@ export default function Layout() {
               key={to}
               onClick={() => nav(to)}
               className={`flex h-[36px] w-full shrink-0 cursor-pointer flex-row items-center gap-[12px] rounded-[16px] px-[8px] py-[6px] text-left transition-colors ${
-                active ? "bg-soft" : "hover:bg-soft/60"
+                active ? "bg-white" : "hover:bg-white/10"
               }`}
             >
-              <Icon size={16} color="#333333" />
-              <T s={14}>{label}</T>
+              <Icon size={16} color={active ? "#314975" : "#FCFCFCCC"} />
+              <T s={14} tone={active ? "ink" : "inverse"}>
+                {label}
+              </T>
             </button>
           );
         })}
         <div className="flex w-full flex-col items-center px-[4px] py-0">
-          <div className="h-[1px] w-full shrink-0 bg-line" />
+          <div className="h-[1px] w-full shrink-0 bg-white/15" />
         </div>
         <div className="w-full flex-1" />
         <div className="flex w-full flex-col items-center px-[4px] py-0">
-          <div className="h-[1px] w-full shrink-0 bg-line" />
+          <div className="h-[1px] w-full shrink-0 bg-white/15" />
         </div>
         <button
           onClick={logout}
           className="flex w-full shrink-0 cursor-pointer flex-row items-center gap-[10px] pt-[12px] pr-[8px] pb-[0px] pl-[8px] text-left"
         >
-          <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-soft">
-            <T s={12} w="medium">
+          <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-white/15">
+            <T s={12} w="medium" tone="inverse">
               {user.initials}
             </T>
           </div>
           <div className="flex h-fit flex-1 flex-col gap-[1px]">
-            <T s={13} w="medium">
+            <T s={13} w="medium" tone="inverse">
               {user.name}
             </T>
-            <T s={12} tone="secondary">
+            <T s={12} tone="inverse" className="opacity-60">
               {user.role === "aluno" ? "Aluno" : "Gerenciador"}
             </T>
           </div>
-          <ChevronsUpDown size={16} color="#5F6C85" />
+          <ChevronsUpDown size={16} color="#FCFCFC99" />
         </button>
       </div>
       <Outlet />
