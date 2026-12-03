@@ -2,9 +2,13 @@
  * Issue #22 — formatação de dados vindos da API (ISO do back → pt-BR na tela).
  */
 
-/** "2026-03-15" | "2026-03-15T09:12:00" → "15/03/2026" */
+/** "2026-03-15" | "2026-03-15T09:12:00" → "15/03/2026".
+ *  Datas puras (LocalDate do back) são formatadas SEM conversão de fuso — `new Date("2026-03-15")`
+ *  é meia-noite UTC e viraria 14/03 no fuso -03:00 (achado da revisão GPT-6 Luna). */
 export function fmtData(iso: string | null | undefined): string {
   if (!iso) return "—";
+  const pura = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (pura) return `${pura[3]}/${pura[2]}/${pura[1]}`;
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });

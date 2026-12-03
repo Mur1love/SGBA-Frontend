@@ -310,7 +310,7 @@ function DocRow({
               <input
                 type="file"
                 accept="application/pdf,image/png"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) onEnviar(f, descricao);
@@ -421,7 +421,8 @@ export default function Candidatura() {
 
   const {
     dados: formulario,
-    recarregar: recarregarFormulario,
+    carregando: formularioCarregando,
+    erro: formularioErro,
   } = useRequisicao(
     () => (editalId ? api.formularioEdital(editalId) : Promise.resolve(null)),
     [editalId],
@@ -526,8 +527,7 @@ export default function Candidatura() {
     };
   }, [submissaoId]);
 
-  const professores = useRequisicao(() => api.listarProfessores(), []);
-  const opcoesOrientador = useMemo(
+  const professores = useRequisicao(() => api.listarProfessores(), []);  const opcoesOrientador = useMemo(
     () => [
       { value: "", label: "Selecione o orientador" },
       ...(professores.dados ?? []).map((p) => ({ value: String(p.id), label: `${p.nome} (${p.email})` })),
@@ -536,6 +536,41 @@ export default function Candidatura() {
   );
 
   // ---------- ações ----------
+  /** Revisão GPT-6 Luna: campos marcados como * precisam bloquear o avanço/envio. */
+  function camposFaltantesEtapa(step: number): string[] {
+    const f = alunoForm;
+    if (!f) return ["dados do perfil não carregados"];
+    if (step === 0) {
+      const e = f.endereco ?? ENDERECO_VAZIO;
+      const campos: Array<[string, unknown]> = [
+        ["CPF", f.cpf], ["RG", f.rg], ["Data de nascimento", f.dataNascimento],
+        ["Nacionalidade", f.nacionalidade], ["Telefone", f.telefone],
+        ["Logradouro", e.logradouro], ["Número", e.numero], ["Bairro", e.bairro],
+        ["Cidade", e.cidade], ["UF", e.uf], ["CEP", e.cep],
+      ];
+      return campos.filter(([, v]) => v == null || String(v).trim() === "").map(([k]) => k);
+    }
+    if (step === 1) {
+      const campos: Array<[string, unknown]> = [
+        ["Matrícula", f.matricula], ["Curso", f.curso], ["Período atual", f.periodoAtual],
+        ["Semestre de ingresso", f.semestreIngresso], ["CRA", f.craAtual],
+        ["Unidade Acadêmica", f.unidadeAcademica],
+      ];
+      return campos.filter(([, v]) => v == null || String(v).trim() === "").map(([k]) => k);
+    }
+    if (step === 2) {
+      const campos: Array<[string, unknown]> = [
+        ["Orientador", draft.orientadorId], ["Título do projeto", draft.tituloProjeto.trim()],
+        ["Resumo do projeto", draft.projetoResumo.trim()], ["Plano de trabalho", draft.planoTrabalho.trim()],
+      ];
+      return campos.filter(([, v]) => v == null || String(v).trim() === "").map(([k]) => k);
+    }
+    // etapa 4 (perguntas/exigências) fica para o BACK validar — RN12 devolve
+    // ENVIO_INCOMPLETO listando cada pendência, e o critério de aceite exige
+    // exatamente essa mensagem na tela (D2: o front repete, não inventa).
+    return [];
+  }
+
   async function salvarPerfil(): Promise<boolean> {
     if (!user || !alunoForm) return false;
     setSalvando(true);
@@ -616,6 +651,16 @@ export default function Candidatura() {
       setErro("Aceite os termos na etapa de revisão antes de enviar.");
       return;
     }
+    // valida as etapas de dados (1–3) antes do envio; as pendências de RN12
+    // (termo, perguntas, anexos) são validadas pelo back, que devolve
+    // ENVIO_INCOMPLETO com a lista exata — e é essa mensagem que a tela exibe
+    for (let s = 0; s <= 2; s++) {
+      const faltando = camposFaltantesEtapa(s);
+      if (faltando.length > 0) {
+        setErro(`Campos obrigatórios pendentes (etapa ${s + 1}): ${faltando.join(" · ")}`);
+        return;
+      }
+    }
     // persiste o estado final (respostas + termo) antes do envio; cria o rascunho se não existir
     const sid = submissaoId ?? (await salvarRascunho());
     if (!sid) return;
@@ -691,6 +736,11 @@ export default function Candidatura() {
 
   const continuar = async () => {
     setErro(null);
+    const faltando = camposFaltantesEtapa(step);
+    if (faltando.length > 0) {
+      setErro(`Campos obrigatórios pendentes: ${faltando.join(" · ")}`);
+      return;
+    }
     if (step === 0 || step === 1) {
       const ok = await salvarPerfil();
       if (ok) setStep(step + 1);
@@ -886,6 +936,25 @@ export default function Candidatura() {
     // 4 · Documentos (perguntas + exigências do edital · upload multipart RN11)
     (
       <>
+        {editalId !== null && formularioCarregando && (
+          <EstadoCarregando texto="carregando o formulário do edital…" />
+        )}
+        {editalId !== null && formularioErro && (
+          <Alert
+            icon={<TriangleAlert size={16} color="#EE9921" />}
+            tone="warning"
+            title="Formulário do edital indisponível"
+            body={`${formularioErro.mensagem} — o back valida a completude no envio (RN12); anexe o que for possível ou escolha outro edital.`}
+          />
+        )}
+        {professores.erro && (
+          <Alert
+            icon={<TriangleAlert size={16} color="#EE9921" />}
+            tone="warning"
+            title="Lista de orientadores indisponível"
+            body={`${professores.erro.mensagem} — recarregue a página para tentar de novo.`}
+          />
+        )}
         {formulario && formulario.perguntas.length > 0 && (
           <>
             <Alert
@@ -1204,9 +1273,16 @@ export default function Candidatura() {
               </T>
             </button>
             <div className="flex flex-row items-center gap-[12px]">
-              {step >= 2 && editalId !== null && (
+              {/* revisão GPT-6 Luna: rascunho disponível desde a etapa 1 — etapas 0/1
+                  salvam o perfil E criam o rascunho (RF08) */}
+              {editalId !== null && (
                 <button
-                  onClick={() => void salvarRascunho()}
+                  onClick={() => void (async () => {
+                    setErro(null);
+                    const okPerfil = step < 2 ? await salvarPerfil() : true;
+                    if (!okPerfil) return;
+                    await salvarRascunho();
+                  })()}
                   disabled={salvando}
                   className="flex h-[36px] cursor-pointer items-center gap-[8px] rounded-[24px] bg-soft px-[16px] py-[8px] hover:bg-[#E0E4F0] disabled:opacity-60"
                 >

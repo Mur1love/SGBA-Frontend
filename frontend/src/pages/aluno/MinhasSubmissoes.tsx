@@ -68,7 +68,11 @@ function DetailPanel({
   onRetomar: (submissaoId: number) => void;
 }) {
   const { dados: detalhe, carregando, erro, recarregar } = useRequisicao(() => api.detalheSubmissao(id), [id]);
-  const { dados: historico } = useRequisicao(() => api.historicoSubmissao(id), [id]);
+  const {
+    dados: historico,
+    carregando: historicoCarregando,
+    erro: historicoErro,
+  } = useRequisicao(() => api.historicoSubmissao(id), [id]);
   const { dados: docs, recarregar: recarregarDocs } = useRequisicao(
     () => api.listarDocumentosSubmissao(id),
     [id],
@@ -169,7 +173,11 @@ function DetailPanel({
         ))}
 
         <div className="flex w-full flex-col">
-          {(historico ?? []).map((ev) => (
+          {historicoCarregando && <EstadoCarregando texto="carregando a linha do tempo…" />}
+          {historicoErro && !historicoCarregando && <EstadoErro erro={historicoErro} />}
+          {!historicoCarregando &&
+            !historicoErro &&
+            (historico ?? []).map((ev) => (
             <div key={ev.id} className="flex w-full flex-row items-start gap-[12px]">
               <TimelineDot status={ev.statusNovo} />
               <div className="flex h-fit flex-1 flex-col gap-[4px] pb-[20px]">
@@ -185,7 +193,7 @@ function DetailPanel({
               </div>
             </div>
           ))}
-          {historico && historico.length === 0 && (
+          {!historicoCarregando && !historicoErro && historico && historico.length === 0 && (
             <T s={13} tone="secondary">
               Nenhum evento registrado ainda.
             </T>
@@ -252,7 +260,7 @@ function PendenciaRow({
         <input
           type="file"
           accept="application/pdf"
-          className="hidden"
+          className="sr-only"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) onEnviar(f);
@@ -302,10 +310,14 @@ export default function MinhasSubmissoes() {
   const [sinoAberto, setSinoAberto] = useState(false);
 
   const { dados: minhas, carregando, erro, recarregar } = useRequisicao(() => api.listarSubmissoesMinhas());
-  const {
-    dados: notificacoes,
-    recarregar: recarregarNotificacoes,
-  } = useRequisicao(() => api.listarNotificacoes(false));
+  // RF11 — o badge conta as NÃO lidas (endpoint com ?somenteNaoLidas=true);
+  // o painel do sino mostra todas (as lidas vêm esmaecidas)
+  const { dados: naoLidas, recarregar: recarregarNaoLidas } = useRequisicao(() =>
+    api.listarNotificacoes(true),
+  );
+  const { dados: notificacoes, recarregar: recarregarNotificacoes } = useRequisicao(() =>
+    api.listarNotificacoes(false),
+  );
 
   const lista = (minhas ?? []).filter(
     (s: SubmissaoResumo) =>
@@ -321,6 +333,7 @@ export default function MinhasSubmissoes() {
     try {
       await api.marcarNotificacaoLida(n.id);
       recarregarNotificacoes();
+      recarregarNaoLidas();
       if (n.submissaoId) {
         setSel(n.submissaoId);
         setSinoAberto(false);
@@ -363,7 +376,7 @@ export default function MinhasSubmissoes() {
             )}
           </div>
           <SinoNotificacoes
-            notificacoes={notificacoes ?? []}
+            notificacoes={naoLidas ?? []}
             onLida={(n) => void marcarLida(n)}
             onAbrir={() => setSinoAberto((v) => !v)}
           />
@@ -524,9 +537,10 @@ export default function MinhasSubmissoes() {
         </div>
       )}
 
-      {/* Detail */}
+      {/* Detail — `key={sel}` remonta o painel e descarta respostas atrasadas de outra submissão */}
       {sel !== null && (minhas ?? []).some((s) => s.id === sel) && (
         <DetailPanel
+          key={sel}
           id={sel}
           onRetomar={(id) => nav(`/aluno/candidatura?submissao=${id}`)}
         />
