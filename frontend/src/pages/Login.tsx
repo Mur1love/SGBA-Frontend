@@ -9,19 +9,31 @@ import {
   Eye,
   LogIn,
 } from "lucide-react";
-import { useAuth, type Role } from "../context/AuthContext";
+import { useAuth } from "../context/AuthContext";
+import { ApiError } from "../api/client";
 import { T } from "../components/ui";
 
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();
-  const [role, setRole] = useState<Role>("aluno");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
-  const enter = () => {
-    login(role);
-    nav(role === "aluno" ? "/aluno/programas" : "/gerenciador/painel");
+  // Issue #21 — o papel vem do login real (funcao do back), não de um seletor.
+  const enter = async () => {
+    if (enviando) return;
+    setErro(null);
+    setEnviando(true);
+    try {
+      const user = await login(email.trim(), senha);
+      nav(user.role === "aluno" ? "/aluno/programas" : "/gerenciador/painel");
+    } catch (e) {
+      // a mensagem do back no formato D2 ("E-mail ou senha inválidos")
+      setErro(e instanceof ApiError ? e.mensagem : "Não foi possível entrar. Tente novamente.");
+      setEnviando(false);
+    }
   };
 
   return (
@@ -104,24 +116,15 @@ export default function Login() {
               </T>
             </div>
 
-            {/* Profile Tabs */}
-            <div className="flex h-[40px] w-full shrink-0 flex-row rounded-[20px] bg-soft p-[4px]">
-              {(["aluno", "gerenciador"] as Role[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRole(r)}
-                  className={`flex h-[32px] flex-1 cursor-pointer flex-row items-center justify-center rounded-[24px] px-[16px] transition-colors ${
-                    role === r ? "bg-white shadow-[0px_1px_3px_0px_#0000000A]" : ""
-                  }`}
-                >
-                  <T s={14} w="medium" tone={role === r ? "ink" : "secondary"}>
-                    {r === "aluno" ? "Aluno" : "Gerenciador"}
-                  </T>
-                </button>
-              ))}
-            </div>
+            {/* Issue #21 — o papel vem da `funcao` do back; o seletor de papel foi removido */}
 
-            <div className="flex w-full flex-col gap-[12px]">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void enter();
+              }}
+              className="flex w-full flex-col gap-[12px]"
+            >
               <div className="flex w-full flex-col gap-[4px]">
                 <T s={14} w="medium">
                   E-mail institucional
@@ -130,6 +133,7 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nome.sobrenome@upe.br"
+                  autoComplete="username"
                   className="h-[40px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none placeholder:text-[#8A93A8] focus:ring-2 focus:ring-accent/40"
                 />
                 <div className="px-[4px]">
@@ -148,17 +152,18 @@ export default function Login() {
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                     placeholder="••••••••"
+                    autoComplete="current-password"
                     className="h-full flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-[#8A93A8]"
                   />
                   <Eye size={18} color="#8A93A8" />
                 </div>
                 <div className="px-[4px]">
                   <T s={12} tone="secondary">
-                    Mínimo de 8 caracteres.
+                    Credenciais de desenvolvimento no README.
                   </T>
                 </div>
               </div>
-            </div>
+            </form>
 
             <div className="flex w-full flex-row items-center justify-between">
               <label className="flex cursor-pointer flex-row items-center gap-[8px]">
@@ -174,13 +179,24 @@ export default function Login() {
               </button>
             </div>
 
+            {erro && (
+              <div className="rounded-[12px] bg-[#FDECEC] px-[12px] py-[8px]">
+                <T s={13} tone="danger" lh="18px">
+                  {erro}
+                </T>
+              </div>
+            )}
+
             <button
-              onClick={enter}
-              className="flex h-[44px] w-full shrink-0 cursor-pointer flex-row items-center justify-center gap-[8px] rounded-[24px] bg-accent transition-colors hover:bg-accent-hover"
+              onClick={() => void enter()}
+              disabled={enviando}
+              className={`flex h-[44px] w-full shrink-0 flex-row items-center justify-center gap-[8px] rounded-[24px] bg-accent transition-colors hover:bg-accent-hover ${
+                enviando ? "cursor-wait opacity-70" : "cursor-pointer"
+              }`}
             >
               <LogIn size={18} color="#FCFCFC" />
               <T s={15} w="medium" tone="inverse">
-                Entrar
+                {enviando ? "Entrando…" : "Entrar"}
               </T>
             </button>
           </div>

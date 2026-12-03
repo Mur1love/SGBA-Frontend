@@ -1,3 +1,5 @@
+// mock legado — removido nas Issues #22 (telas do aluno) e #23 (telas do gerenciador).
+// As telas que consomem a API importam de `src/api/endpoints.ts`.
 export type ProgramaStatus = "aberto" | "embreve" | "encerrado";
 
 export interface Programa {
