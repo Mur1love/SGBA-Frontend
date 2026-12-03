@@ -15,7 +15,7 @@ import { GER_SUBMISSOES } from "../../data/mock";
 import { T } from "../../components/ui";
 
 const STATUS_PILL: Record<string, { bg: string; fg: string; label: string }> = {
-  EM_ANALISE: { bg: "#2158BE26", fg: "#2158BE", label: "Em análise" },
+  EM_ANALISE: { bg: "#31497526", fg: "#314975", label: "Em análise" },
   PENDENTE_DOCUMENTOS: { bg: "#EE992126", fg: "#B9700C", label: "Pendente de documentos" },
   APROVADA: { bg: "#17C96426", fg: "#17C964", label: "Aprovada" },
   INDEFERIDA: { bg: "#EE212E26", fg: "#D31822", label: "Indeferida" },
@@ -295,7 +295,7 @@ export default function Avaliar() {
             ))}
             <div className="flex w-full flex-col gap-[8px] pt-[8px]">
               <button className="flex h-[36px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[24px] bg-soft px-[16px] py-[8px] hover:bg-[#E0E4F0]">
-                <Save size={16} color="#2158BE" />
+                <Save size={16} color="#ED3237" />
                 <T s={14} w="medium" tone="accent">
                   Salvar rascunho
                 </T>

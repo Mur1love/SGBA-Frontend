@@ -15,7 +15,7 @@ export default function Relatorios() {
 
       <Card className="w-full gap-[16px] rounded-[24px] p-[24px]">
         <div className="flex flex-row items-center gap-[10px]">
-          <BarChart3 size={20} color="#2158BE" />
+          <BarChart3 size={20} color="#314975" />
           <T s={18} w="semibold">
             Exportar submissões (CSV)
           </T>

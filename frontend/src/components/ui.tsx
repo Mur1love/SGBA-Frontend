@@ -58,7 +58,7 @@ export function T({
   );
 }
 
-type ChipTone = "accent" | "success" | "warning" | "soft" | "accentSoft" | "dangerSoft";
+type ChipTone = "accent" | "success" | "warning" | "soft" | "accentSoft" | "navySoft" | "dangerSoft";
 
 const CHIP: Record<ChipTone, string> = {
   accent: "bg-accent text-[#FCFCFC]",
@@ -66,6 +66,8 @@ const CHIP: Record<ChipTone, string> = {
   warning: "bg-warning text-[#18181B]",
   soft: "bg-soft text-ink",
   accentSoft: "bg-accent-soft text-accent",
+  // Issue #40 — estados de informação/progresso em azul marinho UPE
+  navySoft: "bg-navy-soft text-navy",
   dangerSoft: "bg-[#EE212E26] text-danger",
 };
 
@@ -94,7 +96,7 @@ const BTN: Record<BtnVariant, string> = {
   ghost: "text-ink hover:bg-soft",
   outline: "border border-line bg-white text-ink hover:bg-soft",
   danger: "bg-danger text-[#FCFCFC] hover:bg-[#D31822]",
-  soft: "bg-accent-soft text-accent hover:bg-[#2158BE33]",
+  soft: "bg-accent-soft text-accent hover:bg-[#ED323733]",
 };
 
 export function Btn({
@@ -194,8 +196,9 @@ export function Divider({ className = "" }: { className?: string }) {
 export function StatusChip({ status }: { status: string }) {
   const map: Record<string, { tone: ChipTone; label: string }> = {
     RASCUNHO: { tone: "soft", label: "Rascunho" },
-    RECEBIDA: { tone: "accentSoft", label: "Recebida" },
-    EM_ANALISE: { tone: "accentSoft", label: "Em análise" },
+    // Issue #40 — progresso em azul marinho (vermelho da marca não disputa com o vermelho de erro)
+    RECEBIDA: { tone: "navySoft", label: "Recebida" },
+    EM_ANALISE: { tone: "navySoft", label: "Em análise" },
     PENDENTE_DOCUMENTOS: { tone: "warning", label: "Pendente" },
     APROVADA: { tone: "success", label: "Aprovada" },
     INDEFERIDA: { tone: "dangerSoft", label: "Indeferida" },

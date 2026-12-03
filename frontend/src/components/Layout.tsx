@@ -40,16 +40,20 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen w-full flex-row overflow-hidden bg-canvas">
-      <div className="flex h-full w-[240px] shrink-0 flex-col gap-[4px] border-r border-line bg-white p-[24px_16px]">
-        <div className="flex h-[36px] w-full shrink-0 flex-row items-center gap-[10px] px-[8px]">
-          <GraduationCap size={20} color="#2158BE" />
-          <T s={18} w="semibold">
+      {/* Issue #40 — sidebar azul marinho UPE Garanhuns; título + subtítulo no topo,
+          logo completa em faixa branca no rodapé */}
+      <div className="flex h-full w-[300px] shrink-0 flex-col gap-[4px] bg-navy p-[24px_16px]">
+        <div className="flex h-[44px] w-full shrink-0 flex-col justify-center gap-[2px] px-[8px]">
+          <T s={20} w="semibold" tone="inverse">
             SGBA
+          </T>
+          <T s={11} tone="inverse" className="opacity-60">
+            UPE · Campus Garanhuns
           </T>
         </div>
         <div className="h-[20px] w-full shrink-0" />
         <div className="flex w-full flex-row items-center px-[8px] py-[6px]">
-          <T s={12} w="medium" tone="secondary">
+          <T s={12} w="medium" tone="inverse" className="opacity-60">
             {user.role === "aluno" ? "PRINCIPAL" : "GERENCIAMENTO"}
           </T>
         </div>
@@ -61,40 +65,52 @@ export default function Layout() {
               key={to}
               onClick={() => nav(to)}
               className={`flex h-[36px] w-full shrink-0 cursor-pointer flex-row items-center gap-[12px] rounded-[16px] px-[8px] py-[6px] text-left transition-colors ${
-                active ? "bg-soft" : "hover:bg-soft/60"
+                active ? "bg-white" : "hover:bg-white/10"
               }`}
             >
-              <Icon size={16} color="#333333" />
-              <T s={14}>{label}</T>
+              <Icon size={16} color={active ? "#314975" : "#FCFCFCCC"} />
+              <T s={14} tone={active ? "ink" : "inverse"}>
+                {label}
+              </T>
             </button>
           );
         })}
         <div className="flex w-full flex-col items-center px-[4px] py-0">
-          <div className="h-[1px] w-full shrink-0 bg-line" />
+          <div className="h-[1px] w-full shrink-0 bg-white/15" />
         </div>
         <div className="w-full flex-1" />
         <div className="flex w-full flex-col items-center px-[4px] py-0">
-          <div className="h-[1px] w-full shrink-0 bg-line" />
+          <div className="h-[1px] w-full shrink-0 bg-white/15" />
         </div>
         <button
           onClick={logout}
           className="flex w-full shrink-0 cursor-pointer flex-row items-center gap-[10px] pt-[12px] pr-[8px] pb-[0px] pl-[8px] text-left"
         >
-          <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-soft">
-            <T s={12} w="medium">
+          <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-white/15">
+            <T s={12} w="medium" tone="inverse">
               {user.initials}
             </T>
           </div>
           <div className="flex h-fit flex-1 flex-col gap-[1px]">
-            <T s={13} w="medium">
+            <T s={13} w="medium" tone="inverse">
               {user.name}
             </T>
-            <T s={12} tone="secondary">
+            <T s={12} tone="inverse" className="opacity-60">
               {user.role === "aluno" ? "Aluno" : "Gerenciador"}
             </T>
           </div>
-          <ChevronsUpDown size={16} color="#5F6C85" />
+          <ChevronsUpDown size={16} color="#FCFCFC99" />
         </button>
+        {/* Issue #40 — logo completa no rodapé da sidebar: faixa branca encostada na
+            borda inferior (o texto do lockup é navy e sumiria sobre o fundo azul-marinho).
+            Sidebar com 300px para o lockup oficial caber legível (proporção ~12:1). */}
+        <div className="mx-[-16px] mb-[-24px] mt-[12px] flex w-[calc(100%+32px)] shrink-0 items-center justify-center bg-white px-[12px] py-[11px]">
+          <img
+            src="/logo-upe-garanhuns.png"
+            alt="UPE · Campus Garanhuns"
+            className="h-auto w-full"
+          />
+        </div>
       </div>
       <Outlet />
     </div>

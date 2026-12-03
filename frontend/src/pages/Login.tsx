@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  GraduationCap,
   Send,
   FileText,
   Activity,
@@ -40,22 +39,17 @@ export default function Login() {
     <div className="flex h-screen w-full flex-row overflow-hidden bg-canvas">
       {/* Branding Panel */}
       <div className="relative flex h-full w-[600px] shrink-0 flex-col justify-between overflow-hidden bg-gradient-to-b from-[#F1F3FA] via-[#F3F4F9] to-white p-[56px] pb-[44px]">
-        <div className="absolute top-[-200px] left-[280px] h-[560px] w-[560px] rounded-full opacity-40 [background-image:radial-gradient(ellipse_50%_50%_at_50%_50%,_#2158BE_0%,_#FFFFFF00_100%)]" />
-        <div className="absolute top-[600px] left-[-220px] h-[520px] w-[520px] rounded-full opacity-25 [background-image:radial-gradient(ellipse_50%_50%_at_50%_50%,_#2158BE_0%,_#FFFFFF00_100%)]" />
-        <div className="absolute top-[660px] left-[400px] h-[340px] w-[340px] rounded-full outline-[1.5px] outline-[#2158BE33]" />
+        <div className="absolute top-[-200px] left-[280px] h-[560px] w-[560px] rounded-full opacity-30 [background-image:radial-gradient(ellipse_50%_50%_at_50%_50%,_#314975_0%,_#FFFFFF00_100%)]" />
+        <div className="absolute top-[600px] left-[-220px] h-[520px] w-[520px] rounded-full opacity-25 [background-image:radial-gradient(ellipse_50%_50%_at_50%_50%,_#ED3237_0%,_#FFFFFF00_100%)]" />
+        <div className="absolute top-[660px] left-[400px] h-[340px] w-[340px] rounded-full outline-[1.5px] outline-[#ED323733]" />
 
         <div className="relative z-[3] flex flex-row items-center gap-[12px]">
-          <div className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] bg-accent">
-            <GraduationCap size={24} color="#FCFCFC" />
-          </div>
-          <div className="flex flex-col gap-[2px]">
-            <T s={14} w="semibold">
-              Universidade de Pernambuco
-            </T>
-            <T s={12} tone="secondary">
-              Pró-Reitoria de Pós-Graduação · PROPG
-            </T>
-          </div>
+          {/* Issue #40 — logo oficial UPE Campus Garanhuns */}
+          <img
+            src="/logo-upe-garanhuns.png"
+            alt="UPE · Campus Garanhuns"
+            className="h-[40px] w-auto shrink-0"
+          />
         </div>
 
         <div className="relative z-[4] flex w-full flex-col gap-[24px]">
@@ -78,7 +72,7 @@ export default function Login() {
             ].map(({ icon: Icon, text }) => (
               <div key={text} className="flex w-full flex-row items-start gap-[14px]">
                 <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] bg-accent-soft">
-                  <Icon size={18} color="#2158BE" />
+                  <Icon size={18} color="#ED3237" />
                 </div>
                 <div className="flex-1 text-[15px]/[22px] text-ink">{text}</div>
               </div>
@@ -167,7 +161,7 @@ export default function Login() {
 
             <div className="flex w-full flex-row items-center justify-between">
               <label className="flex cursor-pointer flex-row items-center gap-[8px]">
-                <input type="checkbox" className="h-[16px] w-[16px] rounded-[6px] border border-line accent-[#2158BE]" />
+                <input type="checkbox" className="h-[16px] w-[16px] rounded-[6px] border border-line accent-[#ED3237]" />
                 <T s={14} w="medium">
                   Lembrar-me
                 </T>

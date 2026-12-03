@@ -24,7 +24,7 @@ export default function Editais() {
           key={e.id}
           className="flex w-full flex-row items-center gap-[12px] rounded-[24px] bg-white px-[16px] py-[12px] shadow-[0px_2px_4px_0px_#0000000A]"
         >
-          <FileText size={20} color="#2158BE" />
+          <FileText size={20} color="#314975" />
           <div className="flex flex-1 flex-col gap-[2px]">
             <T s={14} w="medium">
               {e.titulo}
