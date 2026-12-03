@@ -18,6 +18,7 @@ import { T } from "./components/ui";
 /** Issue #21 — o protótipo não tem telas de professor (decisão anotada na issue:
  * "mostrar em breve", sem criar tela nova). O papel vem do login real. */
 function ProfessorEmBreve() {
+  const { user, logout } = useAuth();
   return (
     <div className="flex h-screen w-full flex-col items-center justify-center gap-[8px] bg-canvas">
       <T s={20} w="semibold">
@@ -26,6 +27,15 @@ function ProfessorEmBreve() {
       <T s={14} tone="secondary">
         Em breve — este protótipo cobre os fluxos de aluno e gerenciador.
       </T>
+      {/* sugestão da revisão do PR #2: professor preso na sessão não podia sair */}
+      {user && (
+        <button
+          onClick={() => void logout()}
+          className="mt-[12px] flex h-[36px] cursor-pointer items-center gap-[8px] rounded-[24px] border border-line bg-white px-[16px] text-[14px] font-medium text-ink shadow-[0px_1px_2px_0px_#0000000A] hover:bg-soft"
+        >
+          Sair ({user.email})
+        </button>
+      )}
     </div>
   );
 }

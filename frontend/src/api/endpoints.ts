@@ -86,7 +86,7 @@ export function salvarPrograma(id: number, dados: ProgramaUpsert): Promise<Progr
   return apiSend<Programa>("PUT", `/programas/${id}`, dados);
 }
 
-/** POST /api/programas/{id}/encerrar — 409 `PERIODO_JA_ENCERRADO` se já encerrado. */
+/** POST /api/programas/{id}/encerrar — 409 `PROGRAMA_JA_ENCERRADO` se já encerrado. */
 export function encerrarPrograma(id: number): Promise<Programa> {
   return apiSend<Programa>("POST", `/programas/${id}/encerrar`);
 }
