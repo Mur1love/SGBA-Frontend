@@ -42,20 +42,10 @@ export default function Layout() {
     <div className="flex h-screen w-full flex-row overflow-hidden bg-canvas">
       {/* Issue #40 — sidebar na cor azul marinho da UPE Garanhuns; logo em chip branco */}
       <div className="flex h-full w-[240px] shrink-0 flex-col gap-[4px] bg-navy p-[24px_16px]">
-        <div className="flex h-[44px] w-full shrink-0 flex-row items-center gap-[10px] px-[4px]">
-          <img
-            src="/logo-upe-mark.png"
-            alt="UPE"
-            className="h-[36px] w-[36px] shrink-0 rounded-[10px] bg-white p-[5px]"
-          />
-          <div className="flex flex-col gap-[0px]">
-            <T s={17} w="semibold" tone="inverse">
-              SGBA
-            </T>
-            <T s={10} tone="inverse" className="opacity-60">
-              UPE Campus Garanhuns
-            </T>
-          </div>
+        <div className="flex h-[44px] w-full shrink-0 flex-row items-center px-[8px]">
+          <T s={20} w="semibold" tone="inverse">
+            SGBA
+          </T>
         </div>
         <div className="h-[20px] w-full shrink-0" />
         <div className="flex w-full flex-row items-center px-[8px] py-[6px]">
@@ -107,6 +97,15 @@ export default function Layout() {
           </div>
           <ChevronsUpDown size={16} color="#FCFCFC99" />
         </button>
+        {/* Issue #40 — logo completa da UPE Campus Garanhuns no fim da sidebar
+            (chip branco: o texto da logo é azul marinho e sumiria sobre o navy) */}
+        <div className="mt-[12px] flex w-full shrink-0 items-center justify-center rounded-[12px] bg-white px-[10px] py-[8px]">
+          <img
+            src="/logo-upe-garanhuns.png"
+            alt="UPE · Campus Garanhuns"
+            className="h-auto w-full"
+          />
+        </div>
       </div>
       <Outlet />
     </div>
