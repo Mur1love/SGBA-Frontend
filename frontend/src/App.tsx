@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth, type Role } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Programas from "./pages/aluno/Programas";
@@ -12,17 +12,40 @@ import Avaliar from "./pages/gerenciador/Avaliar";
 import GerProgramas from "./pages/gerenciador/Programas";
 import GerEditais from "./pages/gerenciador/Editais";
 import Relatorios from "./pages/gerenciador/Relatorios";
+import { EstadoCarregando } from "./api/useApiState";
+import { T } from "./components/ui";
 
-function RequireRole({ role, children }: { role: Role; children: React.ReactNode }) {
-  const { user } = useAuth();
+/** Issue #21 — o protótipo não tem telas de professor (decisão anotada na issue:
+ * "mostrar em breve", sem criar tela nova). O papel vem do login real. */
+function ProfessorEmBreve() {
+  return (
+    <div className="flex h-screen w-full flex-col items-center justify-center gap-[8px] bg-canvas">
+      <T s={20} w="semibold">
+        Área do professor
+      </T>
+      <T s={14} tone="secondary">
+        Em breve — este protótipo cobre os fluxos de aluno e gerenciador.
+      </T>
+    </div>
+  );
+}
+
+function RequireRole({ role, children }: { role: "aluno" | "gerenciador"; children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <EstadoCarregando texto="verificando sessão…" />;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role) return <Navigate to={user.role === "aluno" ? "/aluno/programas" : "/gerenciador/painel"} replace />;
+  // professor não tem telas no protótipo: bloqueia antes das rotas de aluno (evita 403 da API)
+  if (user.funcao === "PROFESSOR") return <ProfessorEmBreve />;
+  if (user.role !== role)
+    return <Navigate to={user.role === "aluno" ? "/aluno/programas" : "/gerenciador/painel"} replace />;
   return <>{children}</>;
 }
 
 function Home() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return <EstadoCarregando texto="verificando sessão…" />;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.funcao === "PROFESSOR") return <ProfessorEmBreve />;
   return <Navigate to={user.role === "aluno" ? "/aluno/programas" : "/gerenciador/painel"} replace />;
 }
 
