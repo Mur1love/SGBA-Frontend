@@ -651,6 +651,10 @@ export default function Candidatura() {
       setErro("Aceite os termos na etapa de revisão antes de enviar.");
       return;
     }
+    if (!declaracoesAceitas[0] || !declaracoesAceitas[1]) {
+      setErro("Confirme as declarações finais (verdade das informações e autorização LGPD) antes de enviar.");
+      return;
+    }
     // valida as etapas de dados (1–3) antes do envio; as pendências de RN12
     // (termo, perguntas, anexos) são validadas pelo back, que devolve
     // ENVIO_INCOMPLETO com a lista exata — e é essa mensagem que a tela exibe
@@ -742,6 +746,11 @@ export default function Candidatura() {
       setErro(`Campos obrigatórios pendentes: ${faltando.join(" · ")}`);
       return;
     }
+    // a declaração da etapa é pré-requisito para avançar (o CheckRow é parte da etapa)
+    if (step <= 3 && !declaracoesAceitas[step]) {
+      setErro("Confirme a declaração desta etapa para continuar.");
+      return;
+    }
     if (step === 0 || step === 1) {
       const ok = await salvarPerfil();
       if (ok) setStep(step + 1);
@@ -756,7 +765,18 @@ export default function Candidatura() {
 
   const last = step === STEPS.length - 1;
   const editalSelecionado = editaisOpcoes.find((e) => e.id === editalId) ?? null;
-  const exigeEscolha = editaisOpcoes.length > 1 && editalId === null;
+  const editalFixo = formulario?.edital ?? editalSelecionado;
+  const craAbaixo = alunoForm?.craAtual != null && alunoForm.craAtual < 7;
+
+  /** Trocar o edital é livre até o 1º rascunho: o POST fixa o editalId e o PUT
+   *  do back não muda edital — depois disso o seletor vira chip travado.
+   *  Respostas/descrições pertencem ao formulário do edital: limpar ao trocar. */
+  const mudarEdital = (v: string) => {
+    setRespostas({});
+    setDescricoes({});
+    setErro(null);
+    setEditalId(v === "" ? null : Number(v));
+  };
 
   // ---------- conteúdo das etapas ----------
   const content: ReactNode[] = [
@@ -849,6 +869,14 @@ export default function Candidatura() {
     // 2 · Dados Acadêmicos (mesmo PUT — snapshot RN09)
     alunoForm && (
       <>
+        {craAbaixo && (
+          <Alert
+            icon={<TriangleAlert size={16} color="#EE9921" />}
+            tone="warning"
+            title="CRA abaixo do mínimo exigido"
+            body={`Seu CRA é ${alunoForm.craAtual} e o mínimo exigido é 7,0. A candidatura não é bloqueada, mas a comissão pode indeferir com base no edital.`}
+          />
+        )}
         <div className="flex w-full flex-row items-start gap-[20px]">
           <Field label="Matrícula" required hint="Número do seu registro acadêmico.">
             <Input value={alunoForm.matricula ?? ""} onChange={(v) => setAluno("matricula", v || null)} />
@@ -870,14 +898,20 @@ export default function Candidatura() {
           </Field>
         </div>
         <div className="flex w-full flex-row items-start gap-[20px]">
-          <Field label="CRA / Coeficiente de Rendimento" required hint="Mínimo exigido: 7.0" hintTone="success">
+          <Field
+            label="CRA / Coeficiente de Rendimento"
+            required
+            hint={craAbaixo ? `CRA abaixo do mínimo exigido (7,0) — a comissão pode indeferir.` : "Mínimo exigido: 7.0"}
+            hintTone={craAbaixo ? "danger" : "success"}
+          >
             <div className="flex h-[44px] w-full items-center justify-between rounded-[12px] bg-white px-[12px] shadow-[0px_1px_2px_0px_#0000000F]">
               <input
                 value={alunoForm.craAtual == null ? "" : String(alunoForm.craAtual)}
                 onChange={(e) => setAluno("craAtual", e.target.value ? Number(e.target.value) : null)}
                 className="h-full flex-1 bg-transparent text-[14px] text-ink outline-none"
               />
-              {(alunoForm.craAtual ?? 0) >= 7 && <Check size={16} color="#17C964" />}
+              {alunoForm.craAtual != null &&
+                (alunoForm.craAtual >= 7 ? <Check size={16} color="#17C964" /> : <TriangleAlert size={16} color="#EE9921" />)}
             </div>
           </Field>
           <Field label="Unidade Acadêmica" required>
@@ -1149,11 +1183,13 @@ export default function Candidatura() {
           </T>
         </div>
         <div className="flex items-center gap-[8px]">
-          {exigeEscolha && (
+          {/* O seletor fica visível até o 1º rascunho; depois o edital é fixo no
+              back (RN08: a submissão nasce atada ao edital), então vira chip. */}
+          {submissaoId === null && editaisOpcoes.length > 0 && (
             <div className="w-[360px]">
               <Select
                 value={editalId == null ? "" : String(editalId)}
-                onChange={(v) => setEditalId(Number(v))}
+                onChange={mudarEdital}
                 options={[
                   { value: "", label: "Selecione o edital" },
                   ...editaisOpcoes.map((e) => ({
@@ -1164,6 +1200,17 @@ export default function Candidatura() {
                   })),
                 ]}
               />
+            </div>
+          )}
+          {submissaoId !== null && editalFixo && (
+            <div
+              className="flex items-center gap-[6px] rounded-[16px] bg-[#F1F3FA] px-[10px] py-[4px]"
+              title="O rascunho já está vinculado a este edital — para outro edital, inicie uma nova candidatura."
+            >
+              <FileText size={13} color="#314975" />
+              <T s={12} w="medium" tone="ink">
+                Edital Nº {editalFixo.numeroEdital}/{editalFixo.ano}
+              </T>
             </div>
           )}
           {submissaoId !== null && (
