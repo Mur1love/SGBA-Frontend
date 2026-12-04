@@ -30,6 +30,7 @@ function chipJanela(p: ProgramaCatalogo): { label: string; tone: "success" | "wa
   return { label: "Inscrições abertas", tone: "success" };
 }
 
+/** Card de um programa de bolsa (categoria, valor, vagas, prazo) com os botões "Ver edital" e "Candidatar-se". */
 function CardPrograma({
   p,
   selecionado,
@@ -85,6 +86,7 @@ function CardPrograma({
   );
 }
 
+/** Linha de um edital publicado, com botões para baixar ou abrir o PDF. */
 function LinhaEdital({
   e,
   programaFiltro,
@@ -93,6 +95,7 @@ function LinhaEdital({
   programaFiltro: number | null;
 }) {
   const [erro, setErro] = useState<string | null>(null);
+  /** Baixa o PDF do edital ou o abre numa nova aba, conforme o modo; mostra o erro se falhar. */
   const baixar = async (modo: "download" | "abrir") => {
     try {
       const blob = await api.arquivoEdital(e.id);
@@ -141,6 +144,9 @@ function LinhaEdital({
   );
 }
 
+/**
+ * Tela "Programas de Bolsas": catálogo de programas abertos (GET /api/programas/abertos) com busca e filtro por categoria, mais a lista de editais publicados.
+ */
 export default function Programas() {
   const nav = useNavigate();
   const [busca, setBusca] = useState("");

@@ -39,6 +39,7 @@ const ENDERECO_VAZIO = {
   cep: null,
 };
 
+/** Indicador de progresso do assistente de candidatura (as 5 etapas, destacando a atual). */
 function Stepper({ step }: { step: number }) {
   return (
     <div className="flex w-full flex-col rounded-[24px] bg-white p-[20px_24px] shadow-[0px_2px_4px_0px_#0000000A]">
@@ -81,6 +82,7 @@ function Stepper({ step }: { step: number }) {
   );
 }
 
+/** Envolve um campo do formulário com rótulo, indicador de obrigatório e dica. */
 function Field({
   label,
   hint,
@@ -117,6 +119,7 @@ function Field({
 const inputCls =
   "w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none placeholder:text-[#8A93A8] focus:ring-2 focus:ring-accent/40";
 
+/** Campo de texto do formulário da candidatura, com destaque de erro. */
 function Input({
   value,
   onChange,
@@ -141,6 +144,7 @@ function Input({
   );
 }
 
+/** Caixa de seleção (dropdown) do formulário da candidatura. */
 function Select({
   value,
   onChange,
@@ -168,6 +172,7 @@ function Select({
   );
 }
 
+/** Caixa de texto de várias linhas do formulário da candidatura. */
 function Textarea({
   value,
   onChange,
@@ -190,6 +195,7 @@ function Textarea({
   );
 }
 
+/** Aviso destacado com ícone, título e texto, na cor do tom informado. */
 function Alert({
   icon,
   tone,
@@ -219,6 +225,7 @@ function Alert({
   );
 }
 
+/** Linha com caixa de marcar (checkbox) e texto, usada no aceite do termo. */
 function CheckRow({
   text,
   checked,
@@ -250,6 +257,7 @@ function CheckRow({
   );
 }
 
+/** Linha de um documento exigido: nome, informações, selo de situação e ações de enviar o arquivo e ver/baixar; para o tipo OUTRO também pede a descrição. */
 function DocRow({
   nome,
   info,
@@ -332,6 +340,7 @@ function DocRow({
   );
 }
 
+/** Bloco da etapa de revisão: mostra os dados e arquivos preenchidos de uma etapa, com botão para editar. */
 function ReviewSection({
   titulo,
   rows,
@@ -391,6 +400,9 @@ const headers = [
   ["5 · Revisão e envio", "Revise cada etapa da candidatura antes de enviar.", "Última etapa do formulário"],
 ];
 
+/**
+ * Assistente de candidatura em 5 etapas (dados pessoais, acadêmicos, projeto, documentos e revisão): carrega o perfil e o edital, salva rascunho a qualquer momento, anexa documentos e envia a candidatura, mostrando o protocolo gerado.
+ */
 export default function Candidatura() {
   const nav = useNavigate();
   const { user } = useAuth();
@@ -431,6 +443,7 @@ export default function Candidatura() {
   const setAluno = <K extends keyof AlunoSalvar>(campo: K, valor: AlunoSalvar[K]) =>
     setAlunoForm((f) => (f === null ? f : { ...f, [campo]: valor }));
 
+  /** Atualiza um único campo do endereço no formulário, mantendo os demais. */
   const setEndereco = (campo: keyof Endereco, valor: string) =>
     setAlunoForm((f) =>
       f === null ? f : { ...f, endereco: { ...(f.endereco ?? ENDERECO_VAZIO), [campo]: valor || null } },
@@ -498,6 +511,9 @@ export default function Candidatura() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, submissaoParam, programaIdRota]);
 
+  /**
+   * Ao retomar um rascunho, copia os dados da submissão vinda da API (projeto, orientador, respostas, termo) para o formulário.
+   */
   function preencherDeSubmissao(s: SubmissaoDetalhe) {
     setDraft({
       tituloProjeto: s.tituloProjeto ?? "",
@@ -571,6 +587,7 @@ export default function Candidatura() {
     return [];
   }
 
+  /** Salva os dados do perfil do aluno (PUT /api/alunos/{id}) antes de avançar; devolve true se deu certo. */
   async function salvarPerfil(): Promise<boolean> {
     if (!user || !alunoForm) return false;
     setSalvando(true);
@@ -646,6 +663,9 @@ export default function Candidatura() {
     }
   }
 
+  /**
+   * Envia a candidatura (POST /enviar): exige o aceite do termo, salva o rascunho e mostra o protocolo ou o erro do back (ex.: ENVIO_INCOMPLETO, FORA_DO_PRAZO).
+   */
   async function enviar(): Promise<void> {
     if (!termoAceite) {
       setErro("Aceite os termos na etapa de revisão antes de enviar.");
@@ -692,6 +712,9 @@ export default function Candidatura() {
     }
   }
 
+  /**
+   * Anexa um documento à candidatura (upload multipart); cria o rascunho antes se ainda não existir e atualiza a lista de anexos.
+   */
   async function anexar(tipoDocumento: string, arquivo: File, descricaoPersonalizada?: string) {
     // o rascunho precisa existir antes do upload (RN11 exige submissão)
     const sid = submissaoId ?? (await salvarRascunho());
@@ -716,6 +739,7 @@ export default function Candidatura() {
     }
   }
 
+  /** Baixa um documento anexado e salva no computador do usuário. */
   function baixarDoc(docId: number, nome: string) {
     void (async () => {
       try {
@@ -727,6 +751,7 @@ export default function Candidatura() {
     })();
   }
 
+  /** Baixa o formulário de inscrição em PDF da submissão atual (só existe depois de haver submissão). */
   function baixarFormularioPdf() {
     if (submissaoId == null) return; // sem submissão ainda não há formulário
     void (async () => {
@@ -739,6 +764,9 @@ export default function Candidatura() {
     })();
   }
 
+  /**
+   * Avança para a próxima etapa: confere os campos obrigatórios da etapa atual e, quando preciso, salva o perfil ou o rascunho antes.
+   */
   const continuar = async () => {
     setErro(null);
     const faltando = camposFaltantesEtapa(step);

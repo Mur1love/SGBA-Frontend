@@ -13,6 +13,9 @@ import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/client";
 import { T } from "../components/ui";
 
+/**
+ * Tela de login: envia e-mail e senha à API e, se der certo, redireciona para a tela inicial do papel do usuário; mostra a mensagem de erro do back quando falha.
+ */
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();

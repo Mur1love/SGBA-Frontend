@@ -22,16 +22,19 @@ export interface User {
   funcao: Usuario["funcao"];
 }
 
+/** Converte a função do back (ALUNO/PROFESSOR/GERENCIADOR) no papel usado pelo front: "gerenciador" ou "aluno". */
 export function papelDe(funcao: Usuario["funcao"]): Role {
   return funcao === "GERENCIADOR" ? "gerenciador" : "aluno";
 }
 
+/** Gera as iniciais (até 2 letras) do nome, usadas no avatar da sidebar. */
 function iniciaisDe(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
   const letras = partes.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "");
   return (letras.join("") || "??").slice(0, 2);
 }
 
+/** Converte o usuário devolvido pela API no formato usado pelas telas (nome, papel, e-mail, iniciais). */
 function usuarioDoBack(u: Usuario): User {
   return {
     id: u.id,
@@ -61,6 +64,9 @@ const Ctx = createContext<AuthCtx>({
   logout: async () => {},
 });
 
+/**
+ * Provedor de autenticação: ao abrir o app consulta /api/auth/me para recuperar a sessão (F5 mantém o login) e expõe usuário, login e logout para toda a aplicação.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ user, loading, login, logout }}>{children}</Ctx.Provider>;
 }
 
+/** Hook para acessar o usuário logado e as ações de login/logout a partir de qualquer componente. */
 export function useAuth() {
   return useContext(Ctx);
 }

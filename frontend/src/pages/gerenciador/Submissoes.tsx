@@ -17,6 +17,7 @@ const STATUS: { value: StatusSubmissao; label: string }[] = [
 ];
 const selectClass = "h-[36px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none";
 
+/** Carrega todos os programas, percorrendo as páginas da API (100 por vez), para preencher o filtro. */
 async function todosProgramas() {
   const primeira = await listarProgramas({ page: 0, size: 100 });
   const itens = [...primeira.content];
@@ -25,6 +26,9 @@ async function todosProgramas() {
   }
   return itens;
 }
+/**
+ * Carrega todos os editais (do programa informado, se houver), percorrendo as páginas da API, para preencher o filtro.
+ */
 async function todosEditais(programaId?: number) {
   const primeira = await listarEditais({ programaId, page: 0, size: 100 });
   const itens = [...primeira.content];
@@ -34,6 +38,9 @@ async function todosEditais(programaId?: number) {
   return itens;
 }
 
+/**
+ * Painel do gerenciador (RF14): lista paginada de submissões com filtros de status, programa e edital, busca por protocolo na página atual, indicadores e exportação em CSV.
+ */
 export default function GerSubmissoes() {
   const nav = useNavigate();
   const [busca, setBusca] = useState("");
@@ -55,6 +62,7 @@ export default function GerSubmissoes() {
     { label: "Aprovadas", value: lista.filter(s => s.status === "APROVADA").length },
     { label: "Indeferidas", value: lista.filter(s => s.status === "INDEFERIDA").length },
   ];
+  /** Baixa o CSV das submissões com os filtros atuais (status, programa e edital); mostra o erro se falhar. */
   async function exportar() {
     setExportando(true);
     setErroExportacao(null);

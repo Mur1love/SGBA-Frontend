@@ -9,6 +9,7 @@ import type { AlunoSalvar, Endereco } from "../api/types";
 const inputCls =
   "h-[40px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none placeholder:text-[#8A93A8] focus:ring-2 focus:ring-accent/40";
 
+/** Campo de formulário do perfil: rótulo + entrada de texto controlada. */
 function Campo({
   label,
   value,
@@ -67,6 +68,7 @@ export default function Perfil() {
   const set = <K extends keyof AlunoSalvar>(campo: K, valor: AlunoSalvar[K]) =>
     setForm((f) => (f === null ? f : { ...f, [campo]: valor }));
 
+  /** Atualiza um único campo do endereço no formulário, mantendo os demais. */
   const setEndereco = (campo: keyof Endereco, valor: string) =>
     setForm((f) =>
       f === null
@@ -74,6 +76,7 @@ export default function Perfil() {
         : { ...f, endereco: { ...(f.endereco ?? { logradouro: null, numero: null, complemento: null, bairro: null, cidade: null, uf: null, cep: null }), [campo]: valor || null } },
     );
 
+  /** Salva o perfil do aluno (PUT /api/alunos/{id}) e mostra mensagem de sucesso ou o erro devolvido pela API. */
   const salvar = async () => {
     if (!user || !form) return;
     setSalvando(true);

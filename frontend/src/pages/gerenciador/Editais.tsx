@@ -5,6 +5,9 @@ import { listarEditais, listarProgramas, formularioEdital, arquivoEdital } from 
 import { useRequisicao, EstadoCarregando, EstadoErro, EstadoVazio, baixarBlob } from "../../api/useApiState";
 import type { Formulario } from "../../api/types";
 
+/**
+ * Tela de consulta de editais do gerenciador: lista com filtro por programa, visualização do formulário (perguntas e exigências) e download do PDF.
+ */
 export default function Editais() {
   const [programa, setPrograma] = useState("");
   const [page, setPage] = useState(0);
@@ -17,12 +20,14 @@ export default function Editais() {
     return [ ...primeira.content, ...restantes.flatMap(p => p.content) ];
   }, []);
   const editais = useRequisicao(() => listarEditais({ programaId: programa ? Number(programa) : undefined, page, size: 10 }), [programa, page]);
+  /** Carrega o formulário (perguntas e exigências) do edital escolhido para exibir na tela. */
   async function consultar(id: number) {
     setOcupado(true); setErroAcao(""); setFormulario(null);
     try { setFormulario(await formularioEdital(id)); }
     catch (e) { setErroAcao(e instanceof Error ? e.message : "Não foi possível consultar o formulário."); }
     finally { setOcupado(false); }
   }
+  /** Baixa o PDF do edital; mostra o erro se não houver arquivo. */
   async function baixar(id: number) {
     setOcupado(true); setErroAcao("");
     try { baixarBlob(await arquivoEdital(id), `edital-${id}.pdf`); }

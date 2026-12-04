@@ -12,13 +12,18 @@ const campo = "w-full rounded-[12px] border border-line bg-white p-[10px] text-[
 const decisoes: StatusSubmissao[] = ["EM_ANALISE", "PENDENTE_DOCUMENTOS", "APROVADA", "INDEFERIDA"];
 const labels: Record<string, string> = { EM_ANALISE: "Em análise", PENDENTE_DOCUMENTOS: "Pendente de documentos", APROVADA: "Aprovada", INDEFERIDA: "Indeferida" };
 const validacoes: StatusValidacao[] = ["PENDENTE", "VALIDO", "VENCIDO", "INCOMPLETO"];
+/**
+ * Transforma um erro em texto para a tela: "CÓDIGO: mensagem" para erros da API, ou um aviso genérico para falhas de comunicação.
+ */
 function mensagem(e: unknown) { return e instanceof ApiError ? `${e.erro}: ${e.mensagem}` : "Falha na comunicação com o servidor."; }
 
+/** Card de um documento da submissão: baixar o arquivo e validar (válido, incompleto, vencido) com observação. */
 function DocumentoCard({ doc, atualizar }: { doc: Documento; atualizar: () => void }) {
   const [status, setStatus] = useState(doc.statusValidacao);
   const [obs, setObs] = useState(doc.observacaoValidacao ?? "");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
+  /** Executa uma ação do card, controlando o estado de "ocupado" e exibindo o erro, se houver. */
   async function executar(acao: () => Promise<void>) {
     setOcupado(true); setErro("");
     try { await acao(); } catch (e) { setErro(mensagem(e)); } finally { setOcupado(false); }
@@ -33,6 +38,9 @@ function DocumentoCard({ doc, atualizar }: { doc: Documento; atualizar: () => vo
   </div>;
 }
 
+/**
+ * Ficha de avaliação de uma submissão: dados do envio, documentos, histórico e a decisão (mudar status com motivo).
+ */
 function Ficha({ id }: { id: number }) {
   const nav = useNavigate();
   const detalhe = useRequisicao(() => api.detalheSubmissao(id), [id]);
@@ -43,6 +51,9 @@ function Ficha({ id }: { id: number }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
+  /**
+   * Executa uma ação da ficha, controlando o estado de "ocupado", limpando mensagens e exibindo o erro, se houver.
+   */
   async function executar(acao: () => Promise<void>) {
     setOcupado(true); setErro(""); setSucesso("");
     try { await acao(); } catch (e) { setErro(mensagem(e)); } finally { setOcupado(false); }
@@ -70,6 +81,7 @@ function Ficha({ id }: { id: number }) {
   </div>;
 }
 
+/** Tela "Avaliar": lê o id da URL, rejeita ids inválidos e exibe a ficha de avaliação da submissão. */
 export default function Avaliar() {
   const { id } = useParams();
   const numero = Number(id);

@@ -31,6 +31,9 @@ const NAV = {
   ],
 };
 
+/**
+ * Layout das telas logadas: sidebar azul com logo, menu do papel do usuário e botão de sair, mais a área onde cada página é exibida (Outlet).
+ */
 export default function Layout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
