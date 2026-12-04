@@ -6,6 +6,7 @@ import {
   Activity,
   LifeBuoy,
   Eye,
+  EyeOff,
   LogIn,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -17,6 +18,7 @@ export default function Login() {
   const nav = useNavigate();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [showSenha, setShowSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -142,14 +144,22 @@ export default function Login() {
                 </T>
                 <div className="flex h-[40px] w-full items-center justify-between rounded-[12px] bg-white px-[12px] shadow-[0px_1px_2px_0px_#0000000A] focus-within:ring-2 focus-within:ring-accent/40">
                   <input
-                    type="password"
+                    type={showSenha ? "text" : "password"}
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                     placeholder="••••••••"
                     autoComplete="current-password"
                     className="h-full flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-[#8A93A8]"
                   />
-                  <Eye size={18} color="#8A93A8" />
+                  <button
+                    type="button"
+                    onClick={() => setShowSenha((v) => !v)}
+                    aria-label={showSenha ? "Ocultar senha" : "Mostrar senha"}
+                    title={showSenha ? "Ocultar senha" : "Mostrar senha"}
+                    className="flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] hover:bg-soft"
+                  >
+                    {showSenha ? <EyeOff size={18} color="#333333" /> : <Eye size={18} color="#8A93A8" />}
+                  </button>
                 </div>
                 <div className="px-[4px]">
                   <T s={12} tone="secondary">
@@ -157,16 +167,15 @@ export default function Login() {
                   </T>
                 </div>
               </div>
-            </form>
 
-            <div className="flex w-full flex-row items-center justify-between">
+              <div className="flex w-full flex-row items-center justify-between">
               <label className="flex cursor-pointer flex-row items-center gap-[8px]">
                 <input type="checkbox" className="h-[16px] w-[16px] rounded-[6px] border border-line accent-[#ED3237]" />
                 <T s={14} w="medium">
                   Lembrar-me
                 </T>
               </label>
-              <button className="cursor-pointer">
+              <button type="button" className="cursor-pointer">
                 <T s={14} w="medium" tone="accent">
                   Esqueci minha senha
                 </T>
@@ -181,8 +190,11 @@ export default function Login() {
               </div>
             )}
 
+            {/* Issue: o botão vive DENTRO do form (type=submit) — com dois campos
+                bloqueantes (email+senha) e nenhum submit-button, o browser não
+                faz submissão implícita no Enter (spec HTML). */}
             <button
-              onClick={() => void enter()}
+              type="submit"
               disabled={enviando}
               className={`flex h-[44px] w-full shrink-0 flex-row items-center justify-center gap-[8px] rounded-[24px] bg-accent transition-colors hover:bg-accent-hover ${
                 enviando ? "cursor-wait opacity-70" : "cursor-pointer"
@@ -193,6 +205,7 @@ export default function Login() {
                 {enviando ? "Entrando…" : "Entrar"}
               </T>
             </button>
+          </form>
           </div>
         </div>
 

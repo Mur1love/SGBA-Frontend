@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X, BookOpen, FileText, Download, Eye } from "lucide-react";
 import * as api from "../../api/endpoints";
@@ -32,9 +32,11 @@ function chipJanela(p: ProgramaCatalogo): { label: string; tone: "success" | "wa
 
 function CardPrograma({
   p,
+  selecionado,
   onVerEdital,
 }: {
   p: ProgramaCatalogo;
+  selecionado: boolean;
   onVerEdital: (programaId: number) => void;
 }) {
   const nav = useNavigate();
@@ -54,13 +56,19 @@ function CardPrograma({
       </div>
       <Divider />
       <div className="flex w-full flex-row items-center justify-between">
+        {/* "Ver edital" filtra a lista de editais publicados (lá embaixo): estado
+            ativo + scroll dão o feedback que faltava (o clique era invisível). */}
         <button
           onClick={() => onVerEdital(p.id)}
-          className="flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] hover:bg-soft"
+          aria-pressed={selecionado}
+          title="Filtrar a lista de editais deste programa"
+          className={`flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] ${
+            selecionado ? "bg-accent-soft" : "hover:bg-soft"
+          }`}
         >
-          <FileText size={14} color="#333333" />
-          <T s={13} w="medium">
-            Ver edital
+          <FileText size={14} color={selecionado ? "#ED3237" : "#333333"} />
+          <T s={13} w="medium" tone={selecionado ? "accent" : undefined}>
+            {selecionado ? "Editais do programa" : "Ver edital"}
           </T>
         </button>
         <button
@@ -138,6 +146,7 @@ export default function Programas() {
   const [busca, setBusca] = useState("");
   const [cat, setCat] = useState("todos");
   const [programaFiltro, setProgramaFiltro] = useState<number | null>(null);
+  const refEditais = useRef<HTMLDivElement>(null);
 
   const { dados: programas, carregando, erro } = useRequisicao(() => api.listarProgramasAbertos());
   const {
@@ -145,6 +154,15 @@ export default function Programas() {
     carregando: carregandoEditais,
     erro: erroEditais,
   } = useRequisicao(() => api.listarEditais({ size: 100 }));
+
+  /** Clique no card: filtra a lista de editais do programa (toggle) e rola até ela —
+   *  o efeito do clique passa a existir visualmente. */
+  const verEdital = (programaId: number) => {
+    setProgramaFiltro((atual) => (atual === programaId ? null : programaId));
+    requestAnimationFrame(() =>
+      refEditais.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
 
   const lista = (programas ?? []).filter(
     (p) =>
@@ -223,15 +241,15 @@ export default function Programas() {
           {Array.from({ length: Math.ceil(lista.length / 3) }, (_, row) => (
             <div key={row} className="flex w-full flex-row items-start gap-[20px]">
               {lista.slice(row * 3, row * 3 + 3).map((p) => (
-                <CardPrograma key={p.id} p={p} onVerEdital={setProgramaFiltro} />
+                <CardPrograma key={p.id} p={p} selecionado={programaFiltro === p.id} onVerEdital={verEdital} />
               ))}
             </div>
           ))}
         </div>
       )}
 
-      {/* Editais publicados (dados reais, com PDF) */}
-      <div className="flex w-full flex-col gap-[12px]">
+      {/* Editais publicados (dados reais, com PDF) — alvo do scroll do "Ver edital" */}
+      <div ref={refEditais} className="flex w-full flex-col gap-[12px] scroll-mt-[24px]">
         <div className="flex w-full flex-row items-center justify-between">
           <T s={18} w="semibold">
             {programaFiltro !== null ? "Editais do programa selecionado" : "Editais publicados"}
