@@ -71,7 +71,7 @@ export default function GerSubmissoes() {
           <T s={24} w="semibold">Submissões Recebidas</T>
           <T s={14} tone="secondary">Avalie os formulários, atualize status e responda os alunos</T>
         </div>
-        <Btn variant="outline" disabled={exportando || !!busca.trim()} onClick={() => void exportar()} icon={<Download size={16} />}>{exportando ? "Exportando…" : "Exportar CSV"}</Btn>
+        <Btn variant="outline" disabled={exportando} onClick={() => void exportar()} icon={<Download size={16} />}>{exportando ? "Exportando…" : "Exportar CSV"}</Btn>
       </div>
       {erroExportacao && <EstadoErro erro={erroExportacao} />}
       <div className="grid grid-cols-4 gap-[12px]">
@@ -84,7 +84,7 @@ export default function GerSubmissoes() {
         <Field label="Status"><select className={selectClass} value={status} onChange={e => { setStatus(e.target.value as StatusSubmissao | ""); setPage(0); }}><option value="">Todos os status</option>{STATUS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
         <Field label="Busca nesta página"><div className="flex h-[36px] items-center gap-[6px] rounded-[12px] bg-white px-[12px]"><Search size={16} color="#8A93A8" /><input className="w-full bg-transparent text-[14px] outline-none" placeholder="Protocolo" value={busca} onChange={e => setBusca(e.target.value)} /></div></Field>
       </div>
-      <T s={12} tone="secondary">Busca por protocolo apenas na página atual. Busca por nome depende do backend. Limpe a busca local para exportar os filtros da API.</T>
+      <T s={12} tone="secondary">Busca por protocolo apenas na página atual. Busca por nome depende do backend. O CSV usa os filtros de status, programa e edital (a busca local não se aplica).</T>
       {programas.erro && <EstadoErro erro={programas.erro} />}
       {editais.erro && <EstadoErro erro={editais.erro} />}
       {painel.carregando ? <EstadoCarregando /> : painel.erro ? <><EstadoErro erro={painel.erro} /><Btn variant="outline" onClick={painel.recarregar}>Tentar novamente</Btn></> : <>
