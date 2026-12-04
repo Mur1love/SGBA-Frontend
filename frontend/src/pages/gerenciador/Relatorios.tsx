@@ -16,6 +16,7 @@ const STATUS: { value: StatusSubmissao; label: string }[] = [
 ];
 const selectClass = "h-[36px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none";
 
+/** Carrega todos os programas, percorrendo as páginas da API (100 por vez), para preencher o filtro. */
 async function todosProgramas() {
   const primeira = await listarProgramas({ page: 0, size: 100 });
   const itens = [...primeira.content];
@@ -24,6 +25,9 @@ async function todosProgramas() {
   }
   return itens;
 }
+/**
+ * Carrega todos os editais (do programa informado, se houver), percorrendo as páginas da API, para preencher o filtro.
+ */
 async function todosEditais(programaId?: number) {
   const primeira = await listarEditais({ programaId, page: 0, size: 100 });
   const itens = [...primeira.content];
@@ -33,6 +37,7 @@ async function todosEditais(programaId?: number) {
   return itens;
 }
 
+/** Tela de relatórios: escolhe filtros de status, programa e edital e exporta as submissões em CSV. */
 export default function Relatorios() {
   const [status, setStatus] = useState<StatusSubmissao | "">("");
   const [programa, setPrograma] = useState("");
@@ -42,6 +47,7 @@ export default function Relatorios() {
   const programaId = programa ? Number(programa) : undefined;
   const programas = useRequisicao(todosProgramas);
   const editais = useRequisicao(() => todosEditais(programaId), [programa]);
+  /** Baixa o CSV de submissões (GET /exportar-csv) com os filtros escolhidos; mostra o erro se falhar. */
   async function exportar() {
     setExportando(true);
     setErro(null);

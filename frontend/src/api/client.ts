@@ -56,6 +56,9 @@ async function lerErro(res: Response): Promise<ApiError> {
   return new ApiError(status, erro, mensagem);
 }
 
+/**
+ * Se a API responder 401 (sessão expirada), manda o navegador para /login; o bootstrap da sessão desliga esse redirecionamento para não entrar em loop.
+ */
 function tratar401(res: Response, opcoes?: Opcoes): void {
   if (res.status === 401 && opcoes?.redirect401 !== false) {
     // Sessão acabou: uma única redireção — o /login re-renderiza e o bootstrap
@@ -64,6 +67,9 @@ function tratar401(res: Response, opcoes?: Opcoes): void {
   }
 }
 
+/**
+ * Lê a resposta: em caso de erro lança ApiError com o corpo padrão do back; em caso de sucesso devolve o JSON (ou nada, nas respostas sem corpo).
+ */
 async function parse<T>(res: Response, opcoes?: Opcoes): Promise<T> {
   if (!res.ok) {
     tratar401(res, opcoes);
@@ -77,6 +83,9 @@ async function parse<T>(res: Response, opcoes?: Opcoes): Promise<T> {
   return JSON.parse(texto) as T;
 }
 
+/**
+ * Devolve o cabeçalho Content-Type: application/json quando há corpo na requisição; sem corpo, não envia cabeçalho.
+ */
 function cabeçalhoJson(body: unknown): HeadersInit | undefined {
   return body === undefined ? undefined : { "Content-Type": "application/json" };
 }

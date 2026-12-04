@@ -40,6 +40,9 @@ function ProfessorEmBreve() {
   );
 }
 
+/**
+ * Guarda de rota: só deixa passar quem está logado e tem o papel exigido (aluno ou gerenciador). Sem sessão vai para /login; professor vê a página "em breve"; papel errado volta para a Home.
+ */
 function RequireRole({ role, children }: { role: "aluno" | "gerenciador"; children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <EstadoCarregando texto="verificando sessão…" />;
@@ -51,6 +54,9 @@ function RequireRole({ role, children }: { role: "aluno" | "gerenciador"; childr
   return <>{children}</>;
 }
 
+/**
+ * Rota inicial "/": redireciona para o login se não houver sessão, ou para a primeira tela do papel do usuário (aluno → programas, gerenciador → painel).
+ */
 function Home() {
   const { user, loading } = useAuth();
   if (loading) return <EstadoCarregando texto="verificando sessão…" />;
@@ -59,6 +65,9 @@ function Home() {
   return <Navigate to={user.role === "aluno" ? "/aluno/programas" : "/gerenciador/painel"} replace />;
 }
 
+/**
+ * Componente raiz: envolve tudo no provedor de autenticação e declara as rotas da aplicação (login, telas do aluno e telas do gerenciador).
+ */
 export default function App() {
   return (
     <AuthProvider>

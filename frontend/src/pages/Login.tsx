@@ -13,6 +13,9 @@ import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/client";
 import { T } from "../components/ui";
 
+/**
+ * Tela de login: envia e-mail e senha à API e, se der certo, redireciona para a tela inicial do papel do usuário; mostra a mensagem de erro do back quando falha.
+ */
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();
@@ -22,7 +25,8 @@ export default function Login() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  // Issue #21 — o papel vem do login real (funcao do back), não de um seletor.
+  /** Faz o login: envia e-mail e senha à API e redireciona para a tela inicial do papel devolvido pelo back
+   *  (não há seletor de papel); em caso de erro, mostra a mensagem enviada pelo back. */
   const enter = async () => {
     if (enviando) return;
     setErro(null);

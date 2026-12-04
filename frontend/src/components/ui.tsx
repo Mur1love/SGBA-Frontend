@@ -33,6 +33,7 @@ const WEIGHT: Record<Weight, string> = {
   bold: "font-bold",
 };
 
+/** Componente de texto: aplica tamanho, peso, cor (tom) e altura de linha padronizados do design. */
 export function T({
   s = 14,
   w = "normal",
@@ -71,6 +72,7 @@ const CHIP: Record<ChipTone, string> = {
   dangerSoft: "bg-[#EE212E26] text-danger",
 };
 
+/** Selo/etiqueta pequeno (chip) com variações de cor por tom. */
 export function Chip({
   tone = "soft",
   className = "",
@@ -99,6 +101,7 @@ const BTN: Record<BtnVariant, string> = {
   soft: "bg-accent-soft text-accent hover:bg-[#ED323733]",
 };
 
+/** Botão padrão do sistema, com variações (primário, fantasma, contorno, perigo ou suave), tamanho e ícone opcional. */
 export function Btn({
   variant = "primary",
   h = 36,
@@ -131,6 +134,7 @@ export function Btn({
   );
 }
 
+/** Campo de texto padrão, controlado, com placeholder e tipo (texto, senha...). */
 export function Input({
   placeholder,
   value,
@@ -155,6 +159,7 @@ export function Input({
   );
 }
 
+/** Envolve um campo de formulário com rótulo acima e dica opcional abaixo. */
 export function Field({
   label,
   hint,
@@ -173,6 +178,7 @@ export function Field({
   );
 }
 
+/** Cartão branco com cantos arredondados e sombra leve, usado para agrupar conteúdo. */
 export function Card({
   className = "",
   children,
@@ -189,10 +195,12 @@ export function Card({
   );
 }
 
+/** Linha horizontal fina que separa blocos de conteúdo. */
 export function Divider({ className = "" }: { className?: string }) {
   return <div className={`h-[1px] w-full shrink-0 bg-line ${className}`} />;
 }
 
+/** Selo colorido com o rótulo em português do status da submissão (rascunho, recebida, em análise, aprovada...). */
 export function StatusChip({ status }: { status: string }) {
   const map: Record<string, { tone: ChipTone; label: string }> = {
     RASCUNHO: { tone: "soft", label: "Rascunho" },

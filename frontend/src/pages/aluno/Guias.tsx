@@ -34,12 +34,16 @@ const PASSOS = [
   },
 ];
 
+/**
+ * Tela "Editais e Guias": lista os editais vindos da API (com PDF para baixar ou abrir) e o passo a passo local da candidatura.
+ */
 export default function Guias() {
   // Issue #22 — os editais listados vêm da API (o texto do guia continua local)
   const { dados: page, carregando, erro } = useRequisicao(() => api.listarEditais({ size: 100 }));
   const editais = page?.content ?? [];
   const [falhaPdf, setFalhaPdf] = useState<string | null>(null);
 
+  /** Baixa o PDF do edital ou o abre numa nova aba, conforme o modo escolhido; mostra o erro se falhar. */
   const abrirPdf = async (id: number, nome: string, modo: "download" | "abrir") => {
     try {
       const blob = await api.arquivoEdital(id);

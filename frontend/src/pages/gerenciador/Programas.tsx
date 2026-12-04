@@ -10,9 +10,14 @@ const categorias: Record<CategoriaPrograma, string> = { INICIACAO_CIENTIFICA: "I
 const estados: Record<StatusPrograma, { label: string; tone: "success" | "warning" | "soft" }> = { ABERTO: { label: "Aberto", tone: "success" }, EM_BREVE: { label: "Em breve", tone: "warning" }, ENCERRADO: { label: "Encerrado", tone: "soft" } };
 const selectClass = "h-[40px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink border border-line outline-none";
 const vazio = { titulo: "", categoria: "INICIACAO_CIENTIFICA" as CategoriaPrograma, descricao: "", valorMensal: "", vagas: "", periodoLetivo: "", dataAbertura: "", dataLimite: "", status: "EM_BREVE" as StatusPrograma };
+/** Transforma um erro em texto para a tela: "status CÓDIGO: mensagem" para erros da API, ou um aviso genérico. */
 function mensagem(e: unknown) { return e instanceof ApiError ? `${e.status} ${e.erro}: ${e.mensagem}` : "Falha de comunicação com o servidor."; }
+/** Formata uma data/hora ISO no padrão brasileiro, ou "—" quando vazia. */
 function data(v: string | null) { return v ? new Date(v).toLocaleString("pt-BR") : "—"; }
 
+/**
+ * Tela de gestão de programas do gerenciador: lista com busca e filtros, cadastro, edição e encerramento de programas.
+ */
 export default function GerProgramas() {
   const [busca, setBusca] = useState("");
   const [q, setQ] = useState("");
@@ -26,12 +31,17 @@ export default function GerProgramas() {
   const [erroAcao, setErroAcao] = useState("");
   const [sucesso, setSucesso] = useState("");
   const lista = useRequisicao(() => listarProgramas({ q, categoria: categoria || undefined, status: status || undefined, page, size: 10 }), [q, categoria, status, page]);
+  /** Atualiza um único campo do formulário de programa. */
   function campo<K extends keyof typeof vazio>(k: K, v: (typeof vazio)[K]) { setForm(f => ({ ...f, [k]: v })); }
+  /** Abre o formulário de programa: vazio para novo cadastro, ou preenchido com os dados do programa a editar. */
   function abrir(p?: Programa) {
     setEditando(p?.id ?? null);
     setForm(p ? { titulo: p.titulo, categoria: p.categoria, descricao: p.descricao ?? "", valorMensal: p.valorMensal?.toString() ?? "", vagas: p.vagas?.toString() ?? "", periodoLetivo: p.periodoLetivo ?? "", dataAbertura: p.dataAbertura?.slice(0, 19) ?? "", dataLimite: p.dataLimite?.slice(0, 19) ?? "", status: p.status } : { ...vazio });
     setErroAcao(""); setSucesso(""); setAberto(true);
   }
+  /**
+   * Valida os campos (obrigatórios, valor e vagas) e cria ou atualiza o programa na API, mostrando sucesso ou o erro do back.
+   */
   async function salvar() {
     setErroAcao(""); setSucesso("");
     if (!form.titulo.trim() || !form.periodoLetivo.trim() || !form.dataAbertura || !form.dataLimite || !form.valorMensal.trim() || !form.vagas.trim()) { setErroAcao("Preencha todos os campos obrigatórios."); return; }
@@ -45,6 +55,7 @@ export default function GerProgramas() {
       setSucesso(editando === null ? "Programa cadastrado." : "Programa atualizado."); setAberto(false); lista.recarregar();
     } catch (e) { setErroAcao(mensagem(e)); } finally { setOcupado(false); }
   }
+  /** Pede confirmação e encerra o programa na API, atualizando a lista. */
   async function encerrar(p: Programa) {
     if (!window.confirm(`Encerrar o programa ${p.titulo}?`)) return;
     setErroAcao(""); setSucesso(""); setOcupado(true);

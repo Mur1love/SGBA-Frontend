@@ -32,6 +32,7 @@ const STATUS_PILL: Record<string, { bg: string; fg: string }> = {
   INDEFERIDA: { bg: "#EE212E26", fg: "#D31822" },
 };
 
+/** Selo colorido com o status da submissão, usado nas abas e nos cards. */
 function Pill({ status }: { status: string }) {
   const p = STATUS_PILL[status] ?? STATUS_PILL.RASCUNHO;
   return (
@@ -43,6 +44,7 @@ function Pill({ status }: { status: string }) {
   );
 }
 
+/** Bolinha da linha do tempo, colorida conforme o status (verde aprovada, vermelha indeferida, etc.). */
 function TimelineDot({ status }: { status: string }) {
   const cor =
     status === "APROVADA"
@@ -80,6 +82,7 @@ function DetailPanel({
   const [falha, setFalha] = useState<string | null>(null);
   const [subindo, setSubindo] = useState<number | null>(null);
 
+  /** Reenvia o documento apontado como pendente (RF13) e recarrega o detalhe da submissão. */
   const reenviarDocumento = async (docId: number, arquivo: File) => {
     if (!detalhe) return;
     setSubindo(docId);
@@ -97,6 +100,7 @@ function DetailPanel({
     }
   };
 
+  /** Baixa o formulário em PDF da submissão aberta. */
   const baixarPdf = async () => {
     try {
       const blob = await api.formularioPdf(id);
@@ -226,6 +230,7 @@ function DetailPanel({
   );
 }
 
+/** Linha de um documento com pendência: mostra o motivo informado pelo gerenciador e permite reenviar o arquivo. */
 function PendenciaRow({
   doc,
   subindo,
@@ -301,6 +306,9 @@ function SinoNotificacoes({
   );
 }
 
+/**
+ * Tela "Minhas Submissões": lista as candidaturas do aluno com abas por status, busca, notificações (sino) e o detalhe com linha do tempo, documentos e pendências.
+ */
 export default function MinhasSubmissoes() {
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -329,6 +337,7 @@ export default function MinhasSubmissoes() {
     ...Object.fromEntries(FILTERS.slice(1).map((f) => [f.key, (minhas ?? []).filter((s) => s.status === f.key).length])),
   };
 
+  /** Marca a notificação como lida e atualiza a lista e o contador de não lidas. */
   const marcarLida = async (n: Notificacao) => {
     try {
       await api.marcarNotificacaoLida(n.id);
