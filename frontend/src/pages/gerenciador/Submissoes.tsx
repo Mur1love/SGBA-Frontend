@@ -1,261 +1,111 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Plus,
-  Download,
-  Search,
-  X,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  Eye,
-} from "lucide-react";
-import { GER_SUBMISSOES } from "../../data/mock";
-import { T } from "../../components/ui";
+import { Download, Search, ClipboardCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { T, Btn, StatusChip, Card, Field } from "../../components/ui";
+import { painelSubmissoes, listarProgramas, listarEditais, exportarCsv } from "../../api/endpoints";
+import { useRequisicao, EstadoCarregando, EstadoErro, EstadoVazio, baixarBlob } from "../../api/useApiState";
+import { ApiError } from "../../api/client";
+import type { StatusSubmissao } from "../../api/types";
 
-const STATUS_PILL: Record<string, { bg: string; fg: string; label: string }> = {
-  EM_ANALISE: { bg: "#31497526", fg: "#314975", label: "Em análise" },
-  PENDENTE_DOCUMENTOS: { bg: "#EE992126", fg: "#B9700C", label: "Pendente de documentos" },
-  APROVADA: { bg: "#17C96426", fg: "#17C964", label: "Aprovada" },
-  INDEFERIDA: { bg: "#EE212E26", fg: "#D31822", label: "Indeferida" },
-};
-
-const KPIS = [
-  { label: "Recebidas", value: "24", chip: "+3 hoje", bg: "#31497526", fg: "#314975" },
-  { label: "Em análise", value: "9", chip: "prazo 22/03", bg: "#EE992126", fg: "#B9700C" },
-  { label: "Aprovadas", value: "11", chip: "+2 esta semana", bg: "#17C96426", fg: "#17C964" },
-  { label: "Indeferidas", value: "4", chip: "2 com recurso", bg: "#EE212E26", fg: "#D31822" },
+const STATUS: { value: StatusSubmissao; label: string }[] = [
+  { value: "RECEBIDA", label: "Recebida" },
+  { value: "EM_ANALISE", label: "Em análise" },
+  { value: "PENDENTE_DOCUMENTOS", label: "Pendente de documentos" },
+  { value: "APROVADA", label: "Aprovada" },
+  { value: "INDEFERIDA", label: "Indeferida" },
+  { value: "RASCUNHO", label: "Rascunho" },
 ];
+const selectClass = "h-[36px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none";
 
-function SelectBox({ value, w }: { value: string; w: number }) {
-  return (
-    <div
-      className="flex h-[36px] shrink-0 items-center justify-between rounded-[12px] bg-white px-[12px] shadow-[0px_1px_2px_0px_#0000000F]"
-      style={{ width: w }}
-    >
-      <select
-        defaultValue={value}
-        className="h-full w-full appearance-none bg-transparent text-[14px] text-ink outline-none"
-      >
-        <option>{value}</option>
-      </select>
-      <ChevronDown size={16} color="#8A93A8" className="pointer-events-none" />
-    </div>
-  );
+async function todosProgramas() {
+  const primeira = await listarProgramas({ page: 0, size: 100 });
+  const itens = [...primeira.content];
+  for (let page = 1; page < primeira.totalPages; page++) {
+    itens.push(...(await listarProgramas({ page, size: 100 })).content);
+  }
+  return itens;
+}
+async function todosEditais(programaId?: number) {
+  const primeira = await listarEditais({ programaId, page: 0, size: 100 });
+  const itens = [...primeira.content];
+  for (let page = 1; page < primeira.totalPages; page++) {
+    itens.push(...(await listarEditais({ programaId, page, size: 100 })).content);
+  }
+  return itens;
 }
 
 export default function GerSubmissoes() {
   const nav = useNavigate();
   const [busca, setBusca] = useState("");
-  const lista = GER_SUBMISSOES.filter(
-    (s) => (s.aluno + s.protocolo).toLowerCase().includes(busca.toLowerCase()),
-  );
-
+  const [status, setStatus] = useState<StatusSubmissao | "">("");
+  const [programa, setPrograma] = useState("");
+  const [edital, setEdital] = useState("");
+  const [page, setPage] = useState(0);
+  const [exportando, setExportando] = useState(false);
+  const [erroExportacao, setErroExportacao] = useState<ApiError | null>(null);
+  const filtros = { status: status || undefined, programaId: programa ? Number(programa) : undefined, editalId: edital ? Number(edital) : undefined };
+  const programas = useRequisicao(todosProgramas);
+  const editais = useRequisicao(() => todosEditais(filtros.programaId), [programa]);
+  const painel = useRequisicao(() => painelSubmissoes({ ...filtros, page, size: 10 }), [status, programa, edital, page]);
+  const dados = painel.dados;
+  const lista = (dados?.content ?? []).filter(s => (s.protocolo ?? "").toLowerCase().includes(busca.trim().toLowerCase()));
+  const kpis = [
+    { label: "Total recebidas", value: lista.filter(s => s.status !== "RASCUNHO").length },
+    { label: "Em análise", value: lista.filter(s => s.status === "EM_ANALISE").length },
+    { label: "Aprovadas", value: lista.filter(s => s.status === "APROVADA").length },
+    { label: "Indeferidas", value: lista.filter(s => s.status === "INDEFERIDA").length },
+  ];
+  async function exportar() {
+    setExportando(true);
+    setErroExportacao(null);
+    try {
+      baixarBlob(await exportarCsv(filtros), "submissoes.csv");
+    } catch (e) {
+      setErroExportacao(e instanceof ApiError ? e : new ApiError(0, "ERRO_REDE", "Não foi possível exportar o CSV."));
+    } finally { setExportando(false); }
+  }
   return (
     <div className="flex h-full flex-1 flex-col gap-[20px] overflow-y-auto p-[24px_40px]">
-      {/* Header */}
-      <div className="flex w-full flex-row items-center justify-between">
+      <div className="flex items-center justify-between gap-[12px]">
         <div className="flex flex-col gap-[4px]">
-          <T s={24} w="semibold">
-            Submissões Recebidas
-          </T>
-          <T s={14} tone="secondary">
-            Avalie os formulários, atualize status e responda os alunos
-          </T>
+          <T s={24} w="semibold">Submissões Recebidas</T>
+          <T s={14} tone="secondary">Avalie os formulários, atualize status e responda os alunos</T>
         </div>
-        <div className="flex flex-row items-center gap-[8px]">
-          <button className="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-[24px] hover:bg-soft">
-            <Plus size={16} color="#333333" />
-          </button>
-          <button className="flex h-[36px] cursor-pointer items-center gap-[8px] rounded-[24px] border border-line bg-transparent px-[16px] py-[8px] hover:bg-soft">
-            <Download size={16} color="#333333" />
-            <T s={14} w="medium">
-              Exportar CSV
-            </T>
-          </button>
-        </div>
+        <Btn variant="outline" disabled={exportando} onClick={() => void exportar()} icon={<Download size={16} />}>{exportando ? "Exportando…" : "Exportar CSV"}</Btn>
       </div>
-
-      {/* KPIs */}
-      <div className="flex w-full flex-row items-start gap-[12px]">
-        {KPIS.map((k) => (
-          <div key={k.label} className="flex h-fit flex-1 flex-col gap-[8px] rounded-[24px] bg-white p-[16px]">
-            <T s={12} w="medium" tone="secondary">
-              {k.label}
-            </T>
-            <div className="flex w-full flex-row items-center justify-between">
-              <T s={28} w="semibold">
-                {k.value}
-              </T>
-              <div className="flex items-center rounded-[16px] px-[4px] py-[2px]" style={{ background: k.bg }}>
-                <div className="text-[11px] font-medium whitespace-nowrap" style={{ color: k.fg }}>
-                  {k.chip}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
+      {erroExportacao && <EstadoErro erro={erroExportacao} />}
+      <div className="grid grid-cols-4 gap-[12px]">
+        {kpis.map(k => <Card key={k.label} className="gap-[8px] rounded-[24px] p-[16px]"><T s={12} w="medium" tone="secondary">{k.label}</T><T s={28} w="semibold">{painel.carregando || painel.erro ? "—" : k.value}</T></Card>)}
       </div>
-
-      {/* Filters */}
-      <div className="flex w-full flex-row items-start gap-[8px]">
-        <div className="flex w-[230px] shrink-0 flex-col gap-[4px]">
-          <T s={14} w="medium">
-            Programa
-          </T>
-          <SelectBox value="Todos os programas" w={230} />
-        </div>
-        <div className="flex w-[200px] shrink-0 flex-col gap-[4px]">
-          <T s={14} w="medium">
-            Status
-          </T>
-          <SelectBox value="Todos os status" w={200} />
-        </div>
-        <div className="h-[1px] flex-1" />
-        <div className="flex w-[260px] shrink-0 flex-col gap-[4px]">
-          <div className="flex h-[36px] w-full items-center rounded-[12px] bg-white px-[12px] shadow-[0px_1px_2px_0px_#0000000F]">
-            <div className="flex flex-1 items-center gap-[6px]">
-              <Search size={16} color="#8A93A8" />
-              <input
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar por aluno ou protocolo..."
-                className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-[#8A93A8]"
-              />
-            </div>
-            {busca && (
-              <button
-                onClick={() => setBusca("")}
-                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-[12px] bg-soft"
-              >
-                <X size={16} color="#5F6C85" />
-              </button>
-            )}
-          </div>
-        </div>
+      <T s={12} tone="secondary">Indicadores referentes às submissões exibidas nesta página.</T>
+      <div className="grid grid-cols-2 gap-[8px] xl:grid-cols-4">
+        <Field label="Programa"><select className={selectClass} value={programa} disabled={programas.carregando || !!programas.erro} onChange={e => { setPrograma(e.target.value); setEdital(""); setPage(0); }}><option value="">Todos os programas</option>{programas.dados?.map(p => <option key={p.id} value={p.id}>{p.titulo}</option>)}</select></Field>
+        <Field label="Edital"><select className={selectClass} value={edital} disabled={editais.carregando || !!editais.erro} onChange={e => { setEdital(e.target.value); setPage(0); }}><option value="">Todos os editais</option>{editais.dados?.map(e => <option key={e.id} value={e.id}>{e.numeroEdital}/{e.ano} — {e.programaTitulo}</option>)}</select></Field>
+        <Field label="Status"><select className={selectClass} value={status} onChange={e => { setStatus(e.target.value as StatusSubmissao | ""); setPage(0); }}><option value="">Todos os status</option>{STATUS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+        <Field label="Busca nesta página"><div className="flex h-[36px] items-center gap-[6px] rounded-[12px] bg-white px-[12px]"><Search size={16} color="#8A93A8" /><input className="w-full bg-transparent text-[14px] outline-none" placeholder="Protocolo" value={busca} onChange={e => setBusca(e.target.value)} /></div></Field>
       </div>
-
-      {/* Table */}
-      <div className="flex w-full flex-col gap-[2px] rounded-[16px] bg-[#F1F3FA] p-[4px]">
-        <div className="flex h-[33px] w-full shrink-0 flex-row items-center gap-[2px]">
-          {[
-            ["Protocolo", 110, false],
-            ["Aluno", 0, true],
-            ["Programa", 230, false],
-            ["Enviada", 100, false],
-            ["Status", 180, false],
-            ["Ação", 110, false],
-          ].map(([label, w, flex]) => (
-            <div
-              key={label as string}
-              className={`flex h-full items-center px-[16px] py-[10px] ${flex ? "flex-1" : "shrink-0"}`}
-              style={flex ? undefined : { width: w as number }}
-            >
-              <T s={11} w="medium" tone="secondary" className="tracking-[0.5px]">
-                {label}
-              </T>
-            </div>
-          ))}
+      <T s={12} tone="secondary">Busca por protocolo apenas na página atual. Busca por nome depende do backend. O CSV usa os filtros de status, programa e edital (a busca local não se aplica).</T>
+      {programas.erro && <EstadoErro erro={programas.erro} />}
+      {editais.erro && <EstadoErro erro={editais.erro} />}
+      {painel.carregando ? <EstadoCarregando /> : painel.erro ? <><EstadoErro erro={painel.erro} /><Btn variant="outline" onClick={painel.recarregar}>Tentar novamente</Btn></> : <>
+        {lista.length === 0 ? <EstadoVazio>Nenhuma submissão encontrada.</EstadoVazio> : <div className="overflow-x-auto rounded-[16px] bg-[#F1F3FA] p-[4px]">
+          <table className="w-full border-separate border-spacing-[2px] text-left text-[13px] text-ink">
+            <thead className="text-[11px] text-ink-secondary"><tr>{["Protocolo", "Projeto", "Programa / Edital", "Enviada", "Status", "Ação"].map(t => <th key={t} className="px-[12px] py-[10px] font-medium">{t}</th>)}</tr></thead>
+            <tbody>{lista.map(s => <tr key={s.id} className="cursor-pointer" onClick={() => nav(`/gerenciador/avaliar/${s.id}`)}>
+              <td className="rounded-l-[8px] bg-white p-[12px] font-mono">{s.protocolo ?? "—"}</td>
+              <td className="bg-white p-[12px]">{s.tituloProjeto ?? "—"}</td>
+              <td className="bg-white p-[12px]">{s.programaTitulo ?? "—"}<T s={11} tone="secondary">{s.editalTitulo ?? "—"}</T></td>
+              <td className="bg-white p-[12px]">{s.dataEnvio ? new Date(s.dataEnvio).toLocaleDateString("pt-BR") : "—"}</td>
+              <td className="bg-white p-[12px]"><StatusChip status={s.status} /></td>
+              <td className="rounded-r-[8px] bg-white p-[12px]"><button className="flex items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] hover:bg-soft" onClick={e => { e.stopPropagation(); nav(`/gerenciador/avaliar/${s.id}`); }}><ClipboardCheck size={14} />{["APROVADA", "INDEFERIDA", "RASCUNHO"].includes(s.status) ? "Ver" : "Avaliar"}</button></td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+        <div className="flex items-center justify-between gap-[8px]">
+          <T s={13} tone="secondary">{dados?.totalElements ?? 0} submissões nos filtros · {lista.length} exibidas nesta página</T>
+          <div className="flex items-center gap-[6px]"><Btn variant="ghost" disabled={!dados || dados.first} onClick={() => setPage(p => Math.max(0, p - 1))} icon={<ChevronLeft size={16} />}>Anterior</Btn><T s={13}>Página {dados?.totalPages ? dados.number + 1 : 0} de {dados?.totalPages ?? 0}</T><Btn variant="ghost" disabled={!dados || dados.last} onClick={() => setPage(p => p + 1)}>Próxima <ChevronRight size={16} /></Btn></div>
         </div>
-        {lista.map((s) => {
-          const pill = STATUS_PILL[s.status];
-          return (
-            <div key={s.id} className="flex h-[56px] w-full shrink-0 flex-row items-center gap-[2px]">
-              <div
-                className="flex h-full w-[110px] shrink-0 items-center rounded-l-[8px] bg-white px-[16px] py-[12px]"
-              >
-                <div className="font-mono text-[13px] text-ink-secondary">{s.protocolo}</div>
-              </div>
-              <div className="flex h-full flex-1 flex-row items-center gap-[10px] bg-white px-[16px] py-[12px]">
-                <div className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full bg-soft">
-                  <T s={11} w="medium">
-                    {s.iniciais}
-                  </T>
-                </div>
-                <div className="flex flex-col gap-[1px]">
-                  <T s={13} w="medium">
-                    {s.aluno}
-                  </T>
-                  <T s={11} tone="secondary">
-                    {s.cursoPeriodo}
-                  </T>
-                </div>
-              </div>
-              <div className="flex h-full w-[230px] shrink-0 items-center bg-white px-[16px] py-[12px]">
-                <T s={13} tone="secondary">
-                  {s.programa}
-                </T>
-              </div>
-              <div className="flex h-full w-[100px] shrink-0 items-center bg-white px-[16px] py-[12px]">
-                <T s={13} tone="secondary">
-                  {s.dataEnvio}
-                </T>
-              </div>
-              <div className="flex h-full w-[180px] shrink-0 items-center bg-white px-[16px] py-[12px]">
-                <div className="flex items-center rounded-[16px] px-[4px] py-[2px]" style={{ background: pill.bg }}>
-                  <div className="text-[11px] font-medium whitespace-nowrap" style={{ color: pill.fg }}>
-                    {pill.label}
-                  </div>
-                </div>
-              </div>
-              <div
-                className="flex h-full w-[110px] shrink-0 items-center rounded-r-[8px] bg-white px-[16px] py-[12px]"
-              >
-                <button
-                  onClick={() => nav(`/gerenciador/avaliar/${s.id}`)}
-                  className="flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] hover:bg-soft"
-                >
-                  {s.avaliavel ? (
-                    <ClipboardCheck size={14} color="#333333" />
-                  ) : (
-                    <Eye size={14} color="#333333" />
-                  )}
-                  <T s={13} w="medium">
-                    {s.avaliavel ? "Avaliar" : "Ver"}
-                  </T>
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Pagination */}
-      <div className="flex w-full flex-row items-center justify-between">
-        <T s={13} tone="secondary">
-          1–{lista.length} de 24 submissões
-        </T>
-        <div className="flex w-fit flex-row items-center gap-[6px]">
-          <button className="flex h-[36px] cursor-pointer items-center gap-[6px] rounded-[24px] px-[10px] py-0 hover:bg-soft">
-            <T s={14} w="medium">
-              Previous
-            </T>
-            <ChevronLeft size={16} color="#333333" />
-          </button>
-          <button className="flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-[24px] bg-soft">
-            <T s={14} w="medium">
-              1
-            </T>
-          </button>
-          <button className="flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-[24px] hover:bg-soft">
-            <T s={14} w="medium">
-              2
-            </T>
-          </button>
-          <div className="flex h-[36px] w-[36px] shrink-0 items-center justify-center">
-            <T s={14} tone="secondary">
-              ...
-            </T>
-          </div>
-          <button className="flex h-[36px] cursor-pointer items-center gap-[6px] rounded-[24px] px-[10px] py-0 hover:bg-soft">
-            <T s={14} w="medium">
-              Próx.
-            </T>
-            <ChevronRight size={16} color="#333333" />
-          </button>
-        </div>
-      </div>
+      </>}
     </div>
   );
 }

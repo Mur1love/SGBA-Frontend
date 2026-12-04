@@ -1,140 +1,82 @@
 import { useState } from "react";
 import { Plus, Pencil, Search } from "lucide-react";
-import { PROGRAMAS } from "../../data/mock";
-import { T, Chip, Btn, Divider } from "../../components/ui";
+import { T, Chip, Btn, Card, Field, Input } from "../../components/ui";
+import { listarProgramas, criarPrograma, salvarPrograma, encerrarPrograma } from "../../api/endpoints";
+import { useRequisicao, EstadoCarregando, EstadoErro, EstadoVazio } from "../../api/useApiState";
+import { ApiError } from "../../api/client";
+import type { Programa, ProgramaUpsert, CategoriaPrograma, StatusPrograma } from "../../api/types";
 
-const STATUS_CHIP: Record<string, { tone: "success" | "warning" | "soft"; label: string }> = {
-  aberto: { tone: "success", label: "Aberto" },
-  embreve: { tone: "warning", label: "Em breve" },
-  encerrado: { tone: "soft", label: "Encerrado" },
-};
+const categorias: Record<CategoriaPrograma, string> = { INICIACAO_CIENTIFICA: "Iniciação científica", MONITORIA: "Monitoria", EXTENSAO: "Extensão", AUXILIO: "Auxílio" };
+const estados: Record<StatusPrograma, { label: string; tone: "success" | "warning" | "soft" }> = { ABERTO: { label: "Aberto", tone: "success" }, EM_BREVE: { label: "Em breve", tone: "warning" }, ENCERRADO: { label: "Encerrado", tone: "soft" } };
+const selectClass = "h-[40px] w-full rounded-[12px] bg-white px-[12px] text-[14px] text-ink border border-line outline-none";
+const vazio = { titulo: "", categoria: "INICIACAO_CIENTIFICA" as CategoriaPrograma, descricao: "", valorMensal: "", vagas: "", periodoLetivo: "", dataAbertura: "", dataLimite: "", status: "EM_BREVE" as StatusPrograma };
+function mensagem(e: unknown) { return e instanceof ApiError ? `${e.status} ${e.erro}: ${e.mensagem}` : "Falha de comunicação com o servidor."; }
+function data(v: string | null) { return v ? new Date(v).toLocaleString("pt-BR") : "—"; }
 
 export default function GerProgramas() {
   const [busca, setBusca] = useState("");
-  const lista = PROGRAMAS.filter((p) => p.titulo.toLowerCase().includes(busca.toLowerCase()));
-
-  return (
-    <div className="flex h-full flex-1 flex-col gap-[20px] overflow-y-auto p-[24px_40px]">
-      <div className="flex w-full flex-row items-center justify-between">
-        <div className="flex flex-col gap-[4px]">
-          <T s={24} w="semibold">
-            Programas & Editais
-          </T>
-          <T s={14} tone="secondary">
-            Cadastre, edite e gerencie os programas de bolsas e auxílios
-          </T>
-        </div>
-        <Btn variant="primary" icon={<Plus size={16} color="#FCFCFC" />}>
-          Novo programa
-        </Btn>
-      </div>
-
-      <div className="flex h-[36px] w-[320px] items-center rounded-[12px] bg-white px-[12px] shadow-[0px_1px_2px_0px_#0000000F]">
-        <Search size={16} color="#8A93A8" />
-        <input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar programa..."
-          className="ml-[6px] w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-[#8A93A8]"
-        />
-      </div>
-
-      <div className="flex w-full flex-col gap-[2px] rounded-[16px] bg-[#F1F3FA] p-[4px]">
-        <div className="flex h-[33px] w-full shrink-0 flex-row items-center gap-[2px] px-[12px]">
-          {[
-            ["Programa", 0, true],
-            ["Categoria", 180, false],
-            ["Valor · Vagas", 160, false],
-            ["Período letivo", 120, false],
-            ["Data limite", 120, false],
-            ["Status", 130, false],
-            ["", 90, false],
-          ].map(([label, w, flex], i) => (
-            <div
-              key={i}
-              className={`flex h-full items-center px-[16px] py-[10px] ${flex ? "flex-1" : "shrink-0"}`}
-              style={flex ? undefined : { width: w as number }}
-            >
-              <T s={11} w="medium" tone="secondary" className="tracking-[0.5px]">
-                {label}
-              </T>
-            </div>
-          ))}
-        </div>
-        {lista.map((p) => {
-          const st = STATUS_CHIP[p.aberto ? "aberto" : p.status?.label === "Em breve" ? "embreve" : "encerrado"];
-          const [valor, vagas, prazo] = p.meta.split(" · ");
-          return (
-            <div key={p.id} className="flex h-[56px] w-full shrink-0 flex-row items-center gap-[2px]">
-              <div className="flex h-full flex-1 flex-col justify-center gap-[2px] rounded-l-[8px] bg-white px-[16px]">
-                <T s={13} w="medium">
-                  {p.titulo}
-                </T>
-              </div>
-              <div className="flex h-full w-[180px] shrink-0 items-center bg-white px-[16px]">
-                <Chip tone={p.categoriaTone === "accent" ? "accent" : "success"}>{p.categoria}</Chip>
-              </div>
-              <div className="flex h-full w-[160px] shrink-0 items-center bg-white px-[16px]">
-                <T s={13} tone="secondary">
-                  {valor} · {vagas}
-                </T>
-              </div>
-              <div className="flex h-full w-[120px] shrink-0 items-center bg-white px-[16px]">
-                <T s={13} tone="secondary">
-                  2025.1
-                </T>
-              </div>
-              <div className="flex h-full w-[120px] shrink-0 items-center bg-white px-[16px]">
-                <T s={13} tone="secondary">
-                  {prazo?.replace("até ", "").replace("a partir de ", "")}
-                </T>
-              </div>
-              <div className="flex h-full w-[130px] shrink-0 items-center bg-white px-[16px]">
-                <Chip tone={st.tone}>{st.label}</Chip>
-              </div>
-              <div className="flex h-full w-[90px] shrink-0 items-center justify-end rounded-r-[8px] bg-white px-[16px]">
-                <button className="flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-[24px] hover:bg-soft">
-                  <Pencil size={14} color="#333333" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="flex w-full flex-col gap-[12px] rounded-[24px] bg-white p-[20px] shadow-[0px_2px_4px_0px_#0000000A]">
-        <T s={15} w="semibold">
-          Editais vinculados
-        </T>
-        <Divider />
-        <div className="flex flex-row items-center justify-between">
-          <div className="flex flex-col gap-[2px]">
-            <T s={14} w="medium">
-              Edital Nº 012/2025 — PROPG
-            </T>
-            <T s={12} tone="secondary">
-              Ano 2025 · Publicado em 02/03/2025 · edital_012_2025.pdf
-            </T>
-          </div>
-          <Btn variant="outline" h={32} px={12}>
-            Substituir PDF
-          </Btn>
-        </div>
-        <Divider />
-        <div className="flex flex-row items-center justify-between">
-          <div className="flex flex-col gap-[2px]">
-            <T s={14} w="medium">
-              Edital Nº 009/2025 — Monitoria
-            </T>
-            <T s={12} tone="secondary">
-              Ano 2025 · Publicado em 18/02/2025 · edital_009_2025.pdf
-            </T>
-          </div>
-          <Btn variant="outline" h={32} px={12}>
-            Substituir PDF
-          </Btn>
-        </div>
-      </div>
+  const [q, setQ] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(0);
+  const [editando, setEditando] = useState<number | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [form, setForm] = useState(vazio);
+  const [ocupado, setOcupado] = useState(false);
+  const [erroAcao, setErroAcao] = useState("");
+  const [sucesso, setSucesso] = useState("");
+  const lista = useRequisicao(() => listarProgramas({ q, categoria: categoria || undefined, status: status || undefined, page, size: 10 }), [q, categoria, status, page]);
+  function campo<K extends keyof typeof vazio>(k: K, v: (typeof vazio)[K]) { setForm(f => ({ ...f, [k]: v })); }
+  function abrir(p?: Programa) {
+    setEditando(p?.id ?? null);
+    setForm(p ? { titulo: p.titulo, categoria: p.categoria, descricao: p.descricao ?? "", valorMensal: p.valorMensal?.toString() ?? "", vagas: p.vagas?.toString() ?? "", periodoLetivo: p.periodoLetivo ?? "", dataAbertura: p.dataAbertura?.slice(0, 19) ?? "", dataLimite: p.dataLimite?.slice(0, 19) ?? "", status: p.status } : { ...vazio });
+    setErroAcao(""); setSucesso(""); setAberto(true);
+  }
+  async function salvar() {
+    setErroAcao(""); setSucesso("");
+    if (!form.titulo.trim() || !form.periodoLetivo.trim() || !form.dataAbertura || !form.dataLimite || !form.valorMensal.trim() || !form.vagas.trim()) { setErroAcao("Preencha todos os campos obrigatórios."); return; }
+    const valor = Number(form.valorMensal), vagas = Number(form.vagas);
+    if (!Number.isFinite(valor) || valor < 0 || !Number.isInteger(vagas) || vagas < 0 || vagas > 32767) { setErroAcao("Informe valor mensal e número de vagas válidos."); return; }
+    if (new Date(form.dataLimite) <= new Date(form.dataAbertura)) { setErroAcao("A data limite deve ser posterior à abertura."); return; }
+    const dados: ProgramaUpsert = { ...form, titulo: form.titulo.trim(), periodoLetivo: form.periodoLetivo.trim(), descricao: form.descricao.trim() || null, valorMensal: valor, vagas };
+    setOcupado(true);
+    try {
+      if (editando === null) await criarPrograma(dados); else await salvarPrograma(editando, dados);
+      setSucesso(editando === null ? "Programa cadastrado." : "Programa atualizado."); setAberto(false); lista.recarregar();
+    } catch (e) { setErroAcao(mensagem(e)); } finally { setOcupado(false); }
+  }
+  async function encerrar(p: Programa) {
+    if (!window.confirm(`Encerrar o programa ${p.titulo}?`)) return;
+    setErroAcao(""); setSucesso(""); setOcupado(true);
+    try { await encerrarPrograma(p.id); setSucesso("Programa encerrado."); lista.recarregar(); }
+    catch (e) { setErroAcao(mensagem(e)); } finally { setOcupado(false); }
+  }
+  return <div className="flex h-full flex-1 flex-col gap-[20px] overflow-y-auto p-[24px_40px]">
+    <div className="flex items-center justify-between"><div><T s={24} w="semibold">Programas &amp; Editais</T><T tone="secondary">Cadastre, edite e gerencie os programas de bolsas e auxílios</T></div><Btn disabled={ocupado} icon={<Plus size={16}/>} onClick={() => abrir()}>Novo programa</Btn></div>
+    {erroAcao && <T tone="danger">{erroAcao}</T>}{sucesso && <T tone="success">{sucesso}</T>}
+    {aberto && <Card className="gap-[12px] rounded-[24px] p-[20px]">
+      <T s={18} w="semibold">{editando === null ? "Novo programa" : "Editar programa"}</T>
+      <form className="grid grid-cols-2 gap-[12px]" onSubmit={e => { e.preventDefault(); if (!ocupado) void salvar(); }}>
+        <Field label="Título *"><input required maxLength={150} className={selectClass} value={form.titulo} onChange={e => campo("titulo", e.target.value)}/></Field>
+        <Field label="Categoria *"><select className={selectClass} value={form.categoria} onChange={e => campo("categoria", e.target.value as CategoriaPrograma)}>{Object.entries(categorias).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <div className="col-span-2"><Field label="Descrição"><textarea className="w-full rounded-[12px] border border-line p-[12px] text-ink" rows={3} value={form.descricao} onChange={e => campo("descricao", e.target.value)}/></Field></div>
+        <Field label="Valor mensal (R$) *"><input required type="number" min="0" step="0.01" className={selectClass} value={form.valorMensal} onChange={e => campo("valorMensal", e.target.value)}/></Field>
+        <Field label="Vagas *"><input required type="number" min="0" max="32767" className={selectClass} value={form.vagas} onChange={e => campo("vagas", e.target.value)}/></Field>
+        <Field label="Período letivo *"><input required maxLength={10} className={selectClass} value={form.periodoLetivo} onChange={e => campo("periodoLetivo", e.target.value)}/></Field>
+        <Field label="Status *"><select className={selectClass} value={form.status} onChange={e => campo("status", e.target.value as StatusPrograma)}>{Object.entries(estados).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
+        <Field label="Data de abertura *"><input required type="datetime-local" step="1" className={selectClass} value={form.dataAbertura} onChange={e => campo("dataAbertura", e.target.value)}/></Field>
+        <Field label="Data limite *"><input required type="datetime-local" step="1" className={selectClass} value={form.dataLimite} onChange={e => campo("dataLimite", e.target.value)}/></Field>
+        <div className="col-span-2 flex justify-end gap-[8px]"><button type="button" disabled={ocupado} className="rounded-[24px] border border-line px-[16px]" onClick={() => {setAberto(false);setErroAcao("");}}>Cancelar</button><button disabled={ocupado} type="submit" className="rounded-[24px] bg-accent px-[16px] py-[8px] text-white disabled:opacity-50">{ocupado ? "Salvando…" : "Salvar"}</button></div>
+      </form>
+    </Card>}
+    <div className="flex flex-wrap items-end gap-[8px]">
+      <form className="flex items-center gap-[8px]" onSubmit={e => { e.preventDefault(); setPage(0); setQ(busca.trim()); }}><Search size={16}/><Input placeholder="Buscar programa..." value={busca} onChange={setBusca}/><button className="rounded-[24px] border border-line px-[16px] py-[8px]" type="submit">Buscar</button></form>
+      <select aria-label="Categoria" className={selectClass + " !w-auto"} value={categoria} onChange={e => {setCategoria(e.target.value);setPage(0);}}><option value="">Todas as categorias</option>{Object.entries(categorias).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <select aria-label="Status" className={selectClass + " !w-auto"} value={status} onChange={e => {setStatus(e.target.value);setPage(0);}}><option value="">Todos os status</option>{Object.entries(estados).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+      <Btn variant="ghost" onClick={() => {setBusca("");setQ("");setCategoria("");setStatus("");setPage(0);}}>Limpar</Btn>
     </div>
-  );
+    {lista.carregando ? <EstadoCarregando/> : lista.erro ? <EstadoErro erro={lista.erro}/> : !lista.dados?.content.length ? <EstadoVazio>Nenhum programa encontrado.</EstadoVazio> : <div className="overflow-x-auto rounded-[16px] bg-[#F1F3FA] p-[4px]"><table className="w-full border-separate border-spacing-[2px] text-left text-[13px]"><thead className="text-ink-secondary"><tr>{["Programa","Categoria","Valor · Vagas","Período letivo","Data limite","Status","Ações"].map(t => <th key={t} className="p-[12px] font-medium">{t}</th>)}</tr></thead><tbody>{lista.dados.content.map(p => <tr key={p.id} className="bg-white"><td className="p-[12px] font-medium">{p.titulo}</td><td className="p-[12px]"><Chip tone="soft">{categorias[p.categoria]}</Chip></td><td className="p-[12px]">{p.valorMensal == null ? "—" : p.valorMensal.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} · {p.vagas ?? "—"}</td><td className="p-[12px]">{p.periodoLetivo ?? "—"}</td><td className="p-[12px]">{data(p.dataLimite)}</td><td className="p-[12px]"><Chip tone={estados[p.status].tone}>{estados[p.status].label}</Chip></td><td className="p-[8px]"><div className="flex gap-[4px]"><Btn variant="ghost" disabled={ocupado} onClick={() => abrir(p)} icon={<Pencil size={14}/>}>Editar</Btn><Btn variant="outline" disabled={ocupado || p.status === "ENCERRADO"} onClick={() => void encerrar(p)}>Encerrar</Btn></div></td></tr>)}</tbody></table></div>}
+    {lista.dados && !lista.carregando && !lista.erro && <div className="flex items-center justify-between"><T tone="secondary">{lista.dados.totalElements} programas · Página {lista.dados.totalPages ? lista.dados.number + 1 : 0} de {lista.dados.totalPages}</T><div className="flex gap-[8px]"><Btn variant="outline" disabled={lista.dados.first} onClick={() => setPage(p => Math.max(0,p-1))}>Anterior</Btn><Btn variant="outline" disabled={lista.dados.last} onClick={() => setPage(p => p+1)}>Próxima</Btn></div></div>}
+    <Card className="gap-[8px] rounded-[24px] p-[20px]"><T s={15} w="semibold">Editais vinculados</T><T tone="secondary">Consulte os editais e seus arquivos na tela Editais.</T><a className="w-fit text-accent underline" href="/gerenciador/editais">Consultar editais</a></Card>
+  </div>;
 }
