@@ -69,8 +69,12 @@ async function parse<T>(res: Response, opcoes?: Opcoes): Promise<T> {
     tratar401(res, opcoes);
     throw await lerErro(res);
   }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  // 204/304 e respostas 200 sem corpo (ex.: logout do Spring Security responde
+  // 200 vazio): `res.json()` estouraria "Unexpected end of JSON input".
+  if (res.status === 204 || res.status === 304) return undefined as T;
+  const texto = await res.text();
+  if (texto.trim() === "") return undefined as T;
+  return JSON.parse(texto) as T;
 }
 
 function cabeçalhoJson(body: unknown): HeadersInit | undefined {
