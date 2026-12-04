@@ -50,7 +50,7 @@ export default function Login() {
           <img
             src="/logo-upe-garanhuns.png"
             alt="UPE · Campus Garanhuns"
-            className="h-[40px] w-auto shrink-0"
+            className="h-[88px] w-auto shrink-0"
           />
         </div>
 
