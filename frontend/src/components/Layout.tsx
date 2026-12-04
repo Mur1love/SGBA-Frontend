@@ -48,7 +48,7 @@ export default function Layout() {
             SGBA
           </T>
           <T s={11} tone="inverse" className="opacity-60">
-            UPE · Campus Garanhuns
+            Universidade de Pernambuco
           </T>
         </div>
         <div className="h-[20px] w-full shrink-0" />
@@ -108,7 +108,7 @@ export default function Layout() {
           <img
             src="/logo-upe-garanhuns.png"
             alt="UPE · Campus Garanhuns"
-            className="h-[84px] w-auto"
+            className="h-[56px] w-auto"
           />
         </div>
       </div>
