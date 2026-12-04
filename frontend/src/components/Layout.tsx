@@ -108,7 +108,7 @@ export default function Layout() {
           <img
             src="/logo-upe-garanhuns.png"
             alt="UPE · Campus Garanhuns"
-            className="h-[56px] w-auto"
+            className="h-[40px] w-auto"
           />
         </div>
       </div>
