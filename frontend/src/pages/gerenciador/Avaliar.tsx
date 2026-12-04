@@ -1,319 +1,78 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  ChevronDown,
-  FileText,
-  Printer,
-  Eye,
-  Download,
-  Check,
-  Save,
-  Send,
-} from "lucide-react";
-import { GER_SUBMISSOES } from "../../data/mock";
-import { T } from "../../components/ui";
+import { ArrowLeft, Download, FileText, Send } from "lucide-react";
+import * as api from "../../api/endpoints";
+import { ApiError } from "../../api/client";
+import { EstadoCarregando, EstadoErro, EstadoVazio, useRequisicao, baixarBlob } from "../../api/useApiState";
+import { T, Btn, Card, StatusChip, Field } from "../../components/ui";
+import type { Documento, StatusSubmissao, StatusValidacao } from "../../api/types";
+import { fmtDataHora } from "../../utils/format";
 
-const STATUS_PILL: Record<string, { bg: string; fg: string; label: string }> = {
-  EM_ANALISE: { bg: "#31497526", fg: "#314975", label: "Em análise" },
-  PENDENTE_DOCUMENTOS: { bg: "#EE992126", fg: "#B9700C", label: "Pendente de documentos" },
-  APROVADA: { bg: "#17C96426", fg: "#17C964", label: "Aprovada" },
-  INDEFERIDA: { bg: "#EE212E26", fg: "#D31822", label: "Indeferida" },
-};
+const campo = "w-full rounded-[12px] border border-line bg-white p-[10px] text-[14px] text-ink";
+const decisoes: StatusSubmissao[] = ["EM_ANALISE", "PENDENTE_DOCUMENTOS", "APROVADA", "INDEFERIDA"];
+const labels: Record<string, string> = { EM_ANALISE: "Em análise", PENDENTE_DOCUMENTOS: "Pendente de documentos", APROVADA: "Aprovada", INDEFERIDA: "Indeferida" };
+const validacoes: StatusValidacao[] = ["PENDENTE", "VALIDO", "VENCIDO", "INCOMPLETO"];
+function mensagem(e: unknown) { return e instanceof ApiError ? `${e.erro}: ${e.mensagem}` : "Falha na comunicação com o servidor."; }
 
-const CRITERIOS = [
-  "CRA ≥ 7,0 exigido pelo edital — atendido (8,2)",
-  "Documentação pessoal completa",
-  "Projeto aderente à linha do edital",
-  "Parecer do orientador registrado no sistema",
-];
+function DocumentoCard({ doc, atualizar }: { doc: Documento; atualizar: () => void }) {
+  const [status, setStatus] = useState(doc.statusValidacao);
+  const [obs, setObs] = useState(doc.observacaoValidacao ?? "");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  async function executar(acao: () => Promise<void>) {
+    setOcupado(true); setErro("");
+    try { await acao(); } catch (e) { setErro(mensagem(e)); } finally { setOcupado(false); }
+  }
+  return <div className="flex flex-col gap-[8px] rounded-[12px] bg-[#F1F3FA] p-[12px]">
+    <div className="flex items-center gap-[12px]"><FileText size={18} /><div className="flex-1"><T w="medium">{doc.nomeOriginal}</T><T s={12} tone="secondary">{doc.descricaoPersonalizada ?? doc.tipoDocumento} · {doc.statusValidacao}</T></div>
+      <Btn variant="outline" disabled={ocupado} icon={<Download size={16} />} onClick={() => void executar(async () => baixarBlob(await api.downloadDocumento(doc.id), doc.nomeOriginal))}>Baixar</Btn></div>
+    <Field label="Validação"><select className={campo} value={status} onChange={e => setStatus(e.target.value as StatusValidacao)}>{validacoes.map(v => <option key={v}>{v}</option>)}</select></Field>
+    <Field label={status === "VENCIDO" || status === "INCOMPLETO" ? "Observação obrigatória" : "Observação"}><textarea className={campo} value={obs} onChange={e => setObs(e.target.value)} /></Field>
+    {erro && <T tone="danger">{erro}</T>}
+    <Btn disabled={ocupado} onClick={() => void executar(async () => { await api.validarDocumento(doc.id, status, obs.trim() || undefined); atualizar(); })}>Salvar validação</Btn>
+  </div>;
+}
+
+function Ficha({ id }: { id: number }) {
+  const nav = useNavigate();
+  const detalhe = useRequisicao(() => api.detalheSubmissao(id), [id]);
+  const documentos = useRequisicao(() => api.listarDocumentosSubmissao(id), [id]);
+  const historico = useRequisicao(() => api.historicoSubmissao(id), [id]);
+  const [status, setStatus] = useState<StatusSubmissao>("EM_ANALISE");
+  const [motivo, setMotivo] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [sucesso, setSucesso] = useState("");
+  async function executar(acao: () => Promise<void>) {
+    setOcupado(true); setErro(""); setSucesso("");
+    try { await acao(); } catch (e) { setErro(mensagem(e)); } finally { setOcupado(false); }
+  }
+  const sub = detalhe.dados;
+  return <div className="flex h-full flex-1 flex-col gap-[16px] overflow-y-auto p-[24px_40px]">
+    <Btn variant="ghost" className="w-fit" icon={<ArrowLeft size={14} />} onClick={() => nav("/gerenciador/submissoes")}>Voltar para Submissões</Btn>
+    {detalhe.carregando ? <EstadoCarregando /> : detalhe.erro ? <EstadoErro erro={detalhe.erro} /> : sub && <>
+      <div className="flex items-center justify-between"><div><T s={24} w="semibold">Avaliar Submissão {sub.protocolo ?? `#${id}`}</T><T tone="secondary">{sub.edital.programaTitulo} · {sub.dataEnvio ? fmtDataHora(sub.dataEnvio) : "Não enviada"}</T></div><StatusChip status={sub.status} /></div>
+      <div className="flex items-start gap-[16px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
+          <Card className="gap-[12px] rounded-[24px] p-[20px]"><T s={15} w="semibold">Ficha do aluno — dados no envio</T><div className="grid grid-cols-2 gap-[8px]">{[["Curso", sub.cursoMomento], ["Período", sub.periodoMomento], ["CRA", sub.craMomento], ["Unidade", sub.unidadeMomento]].map(([k,v]) => <div key={k} className="rounded-[12px] bg-[#F1F3FA] p-[12px]"><T s={12} tone="secondary">{k}</T><T w="medium">{v ?? "Não informado"}</T></div>)}</div><T s={13} tone="secondary">Dados atuais e identificação do aluno não disponibilizados pela API de submissões.</T></Card>
+          <Card className="gap-[12px] rounded-[24px] p-[20px]"><T s={15} w="semibold">Formulário de inscrição</T>{[["Título", sub.tituloProjeto], ["Resumo", sub.projetoResumo], ["Plano de trabalho", sub.planoTrabalho], ["Orientador", sub.orientador?.nome], ["Termo de aceite", sub.termoAceite ? "Aceito" : "Não aceito"]].map(([k,v]) => <div key={k} className="rounded-[12px] bg-[#F1F3FA] p-[12px]"><T s={12} tone="secondary">{k}</T><T>{v ?? "Não informado"}</T></div>)}
+            {sub.respostas.map(r => <div key={r.perguntaId} className="rounded-[12px] bg-[#F1F3FA] p-[12px]"><T w="medium">{r.enunciado}</T><T>{r.respostaTexto ?? "Sem resposta"}</T></div>)}
+            <Btn variant="outline" disabled={ocupado || !sub.dataEnvio} icon={<Download size={16} />} onClick={() => void executar(async () => baixarBlob(await api.formularioPdf(id), `formulario-${sub.protocolo ?? id}.pdf`))}>Baixar formulário PDF</Btn>
+          </Card>
+          <Card className="gap-[12px] rounded-[24px] p-[20px]"><T s={15} w="semibold">Documentos anexados</T>{documentos.carregando ? <EstadoCarregando /> : documentos.erro ? <EstadoErro erro={documentos.erro} /> : documentos.dados?.length ? documentos.dados.map(doc => <DocumentoCard key={`${doc.id}-${doc.statusValidacao}-${doc.observacaoValidacao}`} doc={doc} atualizar={documentos.recarregar} />) : <EstadoVazio>Nenhum documento anexado.</EstadoVazio>}</Card>
+        </div>
+        <div className="flex w-[380px] shrink-0 flex-col gap-[16px]">
+          <Card className="gap-[12px] rounded-[24px] p-[20px]"><T s={15} w="semibold">Decisão</T><Field label="Novo status"><select className={campo} value={status} onChange={e => setStatus(e.target.value as StatusSubmissao)}>{decisoes.map(s => <option key={s} value={s}>{labels[s]}</option>)}</select></Field><Field label={status === "INDEFERIDA" || status === "PENDENTE_DOCUMENTOS" ? "Motivo obrigatório" : "Motivo"}><textarea rows={3} className={campo} value={motivo} onChange={e => setMotivo(e.target.value)} /></Field><T s={13} tone="secondary">A notificação ao aluno é gerada pelo backend ao alterar o status.</T>{erro && <T tone="danger">{erro}</T>}{sucesso && <T tone="success">{sucesso}</T>}<Btn disabled={ocupado} icon={<Send size={16} />} onClick={() => void executar(async () => { await api.alterarStatus(id, { novoStatus: status, motivo: motivo.trim() || undefined }); setMotivo(""); setSucesso("Decisão publicada com sucesso."); detalhe.recarregar(); historico.recarregar(); })}>Publicar decisão</Btn></Card>
+          <Card className="gap-[12px] rounded-[24px] p-[20px]"><T s={15} w="semibold">Histórico de status</T>{historico.carregando ? <EstadoCarregando /> : historico.erro ? <EstadoErro erro={historico.erro} /> : historico.dados?.length ? historico.dados.map(h => <div key={h.id} className="flex flex-col gap-[4px] border-b border-line pb-[8px]"><StatusChip status={h.statusNovo} /><T s={12} tone="secondary">{fmtDataHora(h.dataHora)} · {h.usuarioNome}</T>{h.observacao && <T s={13}>{h.observacao}</T>}</div>) : <EstadoVazio>Sem eventos registrados.</EstadoVazio>}</Card>
+        </div>
+      </div>
+    </>}
+  </div>;
+}
 
 export default function Avaliar() {
-  const nav = useNavigate();
   const { id } = useParams();
-  const sub = GER_SUBMISSOES.find((s) => s.id === Number(id)) ?? GER_SUBMISSOES[0];
-  const d = sub.detalhe;
-  const [status, setStatus] = useState(sub.status);
-  const [parecer, setParecer] = useState("");
-  const [criterios, setCriterios] = useState<boolean[]>([true, true, true, false]);
-  const pill = STATUS_PILL[status];
-
-  const exigeParecer = status === "PENDENTE_DOCUMENTOS" || status === "INDEFERIDA";
-
-  return (
-    <div className="flex h-full flex-1 flex-col gap-[16px] overflow-y-auto p-[24px_40px]">
-      <button
-        onClick={() => nav("/gerenciador/submissoes")}
-        className="flex h-[32px] w-fit cursor-pointer items-center gap-[5px] rounded-[24px] px-[12px] py-[8px] hover:bg-soft"
-      >
-        <ArrowLeft size={14} color="#333333" />
-        <T s={13} w="medium">
-          Voltar para Submissões
-        </T>
-      </button>
-
-      {/* Header */}
-      <div className="flex w-full flex-row items-center justify-between">
-        <div className="flex flex-col gap-[4px]">
-          <T s={24} w="semibold">
-            Avaliar Submissão {sub.protocolo}
-          </T>
-          <T s={14} tone="secondary">
-            {sub.programa} · {sub.aluno} · enviada em {sub.dataEnvio}
-          </T>
-        </div>
-        <div className="flex items-center rounded-[16px] px-[4px] py-[2px]" style={{ background: pill.bg }}>
-          <div className="text-[11px] font-medium whitespace-nowrap" style={{ color: pill.fg }}>
-            {pill.label}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex w-full flex-row items-start gap-[16px]">
-        {/* Left column */}
-        <div className="flex h-fit flex-1 flex-col gap-[16px]">
-          {/* Ficha do aluno */}
-          <div className="flex w-full flex-col gap-[16px] rounded-[24px] bg-white p-[20px]">
-            <div className="flex w-full flex-row items-center justify-between">
-              <div className="flex flex-row items-center gap-[12px]">
-                <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-soft">
-                  <T s={14} w="medium">
-                    {sub.iniciais}
-                  </T>
-                </div>
-                <div className="flex flex-col gap-[1px]">
-                  <T s={15} w="semibold">
-                    {sub.aluno}
-                  </T>
-                  <T s={12} tone="secondary">
-                    {d ? `Eng. Computação · ${d.periodo} período · Matrícula 2210457` : sub.cursoPeriodo}
-                  </T>
-                </div>
-              </div>
-              {d && <T s={13} tone="secondary">{d.email}</T>}
-            </div>
-            {d && (
-              <div className="flex w-full flex-row items-stretch gap-[8px]">
-                {[
-                  ["CRA", d.cra],
-                  ["Período", d.periodo],
-                  ["Submissões", d.submissoes],
-                  ["Reprov./recurso", d.reprov],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex h-[76px] flex-1 flex-col gap-[2px] rounded-[12px] bg-[#F1F3FA] p-[12px]">
-                    <T s={11} tone="secondary">
-                      {k}
-                    </T>
-                    <T s={13} w="medium">
-                      {v}
-                    </T>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Formulário gerado */}
-          {d && (
-            <div className="flex w-full flex-col gap-[12px] rounded-[24px] bg-white p-[20px]">
-              <div className="flex w-full flex-row items-center justify-between">
-                <div className="flex flex-col gap-[2px]">
-                  <T s={15} w="semibold">
-                    Formulário de inscrição (gerado do cadastro)
-                  </T>
-                  <T s={12} tone="secondary">
-                    {d.formulario.paginas}
-                  </T>
-                </div>
-              </div>
-              <div className="flex w-full flex-col gap-[8px] rounded-[12px] bg-[#F1F3FA] p-[12px]">
-                {d.formulario.campos.map(([k, v]) => (
-                  <div key={k} className="flex w-full flex-row items-center gap-[12px]">
-                    <div className="w-[150px] shrink-0 text-[12px] text-ink-secondary">{k}</div>
-                    <div className="flex-1 text-[13px] font-medium text-ink">{v}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex w-full flex-row items-start gap-[8px]">
-                <button className="flex h-[36px] cursor-pointer items-center gap-[8px] rounded-[24px] border border-line bg-transparent px-[16px] py-[8px] hover:bg-soft">
-                  <FileText size={16} color="#333333" />
-                  <T s={14} w="medium">
-                    Ver formulário completo
-                  </T>
-                </button>
-                <button className="flex h-[36px] cursor-pointer items-center gap-[8px] rounded-[24px] px-[16px] py-[8px] hover:bg-soft">
-                  <Printer size={16} color="#333333" />
-                  <T s={14} w="medium">
-                    Imprimir
-                  </T>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Documentos */}
-          <div className="flex w-full flex-col gap-[12px] rounded-[24px] bg-white p-[20px]">
-            <T s={15} w="semibold">
-              Documentos anexados
-            </T>
-            {d ? (
-              d.documentos.map((doc) => (
-                <div key={doc.nome} className="flex w-full flex-row items-center gap-[12px] rounded-[12px] bg-[#F1F3FA] p-[12px]">
-                  <FileText size={18} color="#5F6C85" />
-                  <div className="flex h-fit flex-1 flex-col gap-[1px]">
-                    <T s={13} w="medium">
-                      {doc.nome}
-                    </T>
-                    <T s={11} tone="secondary">
-                      {doc.info}
-                    </T>
-                  </div>
-                  <div
-                    className="flex items-center rounded-[16px] px-[4px] py-[2px]"
-                    style={{
-                      background: doc.statusTone === "success" ? "#17C96426" : doc.statusTone === "warning" ? "#EE992126" : "#EE212E26",
-                    }}
-                  >
-                    <div
-                      className="text-[11px] font-medium whitespace-nowrap"
-                      style={{ color: doc.statusTone === "success" ? "#17C964" : doc.statusTone === "warning" ? "#B9700C" : "#D31822" }}
-                    >
-                      {doc.status}
-                    </div>
-                  </div>
-                  <button className="flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-[24px] hover:bg-white">
-                    <Eye size={16} color="#333333" />
-                  </button>
-                  <button className="flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-[24px] hover:bg-white">
-                    <Download size={16} color="#333333" />
-                  </button>
-                </div>
-              ))
-            ) : (
-              <T s={13} tone="secondary">
-                Nenhum documento exibido nesta visão de demonstração.
-              </T>
-            )}
-          </div>
-
-          {/* Critérios */}
-          <div className="flex w-full flex-col gap-[12px] rounded-[24px] bg-white p-[20px]">
-            <T s={15} w="semibold">
-              Critérios de avaliação
-            </T>
-            {CRITERIOS.map((c, i) => (
-              <button
-                key={c}
-                onClick={() => setCriterios((prev) => prev.map((v, j) => (j === i ? !v : v)))}
-                className="flex w-full cursor-pointer flex-row items-center gap-[10px] text-left"
-              >
-                <div
-                  className={`flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-[6px] ${
-                    criterios[i] ? "bg-accent" : "border border-line bg-white"
-                  }`}
-                >
-                  {criterios[i] && <Check size={10} color="#FCFCFC" />}
-                </div>
-                <T s={13} tone="secondary">
-                  {c}
-                </T>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Right column */}
-        <div className="flex h-fit w-[380px] shrink-0 flex-col gap-[16px]">
-          {/* Decisão */}
-          <div className="flex w-full flex-col gap-[12px] rounded-[24px] bg-white p-[20px]">
-            <T s={15} w="semibold">
-              Decisão
-            </T>
-            <div className="flex w-full flex-col gap-[4px]">
-              <T s={14} w="medium">
-                Status da submissão
-              </T>
-              <div className="flex h-[36px] w-full shrink-0 items-center justify-between rounded-[12px] bg-white px-[12px] shadow-[0px_1px_2px_0px_#0000000F]">
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as typeof status)}
-                  className="h-full w-full appearance-none bg-transparent text-[14px] text-ink outline-none"
-                >
-                  <option value="EM_ANALISE">Em análise</option>
-                  <option value="PENDENTE_DOCUMENTOS">Pendente de documentos</option>
-                  <option value="APROVADA">Aprovada</option>
-                  <option value="INDEFERIDA">Indeferida</option>
-                </select>
-                <ChevronDown size={16} color="#8A93A8" className="pointer-events-none" />
-              </div>
-            </div>
-            {exigeParecer && (
-              <div className="flex w-full flex-col gap-[4px]">
-                <T s={14} w="medium">
-                  Parecer / Justificativa <span className="text-danger">*</span>
-                </T>
-                <textarea
-                  value={parecer}
-                  onChange={(e) => setParecer(e.target.value)}
-                  rows={3}
-                  placeholder="Descreva o motivo da decisão (obrigatório para Pendente e Indeferida)."
-                  className="w-full resize-none rounded-[12px] bg-white p-[10px_12px] text-[13px] text-ink shadow-[0px_1px_2px_0px_#0000000F] outline-none placeholder:text-[#8A93A8] focus:ring-2 focus:ring-accent/40"
-                />
-              </div>
-            )}
-            <div className="flex w-full flex-row items-center gap-[10px]">
-              <div className="flex w-fit flex-row items-center gap-[12px]">
-                <button
-                  onClick={() => setParecer(parecer)}
-                  className="flex h-[20px] w-[40px] cursor-pointer items-center rounded-full bg-accent relative"
-                >
-                  <div className="absolute left-[20px] top-[2px] h-[16px] w-[18px] rounded-full bg-[#FCFCFC] shadow-[0px_1px_3px_0px_#0000001A]" />
-                </button>
-                <T s={14}>Notificações</T>
-              </div>
-              <T s={13} tone="secondary">
-                Notificar o aluno ao publicar
-              </T>
-            </div>
-          </div>
-
-          {/* Histórico */}
-          <div className="flex flex-1 flex-col gap-[12px] rounded-[24px] bg-white p-[20px]">
-            <T s={15} w="semibold">
-              Histórico de status
-            </T>
-            {(d?.historico ?? []).map((h) => (
-              <div key={h.label} className="flex w-full flex-row items-center gap-[10px]">
-                <div className="flex w-fit shrink-0 px-[0px] py-[6px]">
-                  <div className="h-[8px] w-[8px] rounded-full" style={{ background: h.dot }} />
-                </div>
-                <div className="flex-1 text-[13px] text-ink">{h.label}</div>
-                <T s={11} tone="secondary">
-                  {h.data}
-                </T>
-              </div>
-            ))}
-            <div className="flex w-full flex-col gap-[8px] pt-[8px]">
-              <button className="flex h-[36px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[24px] bg-soft px-[16px] py-[8px] hover:bg-[#E0E4F0]">
-                <Save size={16} color="#ED3237" />
-                <T s={14} w="medium" tone="accent">
-                  Salvar rascunho
-                </T>
-              </button>
-              <button
-                onClick={() => nav("/gerenciador/submissoes")}
-                disabled={exigeParecer && !parecer.trim()}
-                className="flex h-[36px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[24px] bg-accent px-[16px] py-[8px] transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send size={16} color="#FCFCFC" />
-                <T s={14} w="medium" tone="inverse">
-                  Publicar decisão
-                </T>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  const numero = Number(id);
+  if (!Number.isSafeInteger(numero) || numero <= 0) return <T tone="danger">Submissão inválida.</T>;
+  return <Ficha key={numero} id={numero} />;
 }
